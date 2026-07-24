@@ -31,7 +31,8 @@ const checks = [
   ['radar overlay', /id="radar"/.test(html) && /function updateRadar\(\)/.test(html) && /hud\.radar/.test(html)],
   ['camera weapon viewmodel', /const weaponGroup = new THREE\.Group\(\)/.test(html) && /camera\.add\(weaponGroup\); scene\.add\(camera\)/.test(html) && /weaponBarrel/.test(html) && /depthTest: false, depthWrite: false/.test(html)],
   ['muzzle flash vfx', /function makeFlashTexture\(\)/.test(html) && /const muzzleFlash = new THREE\.Sprite/.test(html) && /function triggerMuzzleFlash\(\)/.test(html)],
-  ['muzzle flash mobile scale budget', /const s = isMobile \? 0\.46 : 0\.56/.test(html) && /muzzleFlashLife = 0\.075/.test(html)],
+  ['muzzle flash mobile scale budget', /const s = isMobile \? 0\.46 : 0\.56;/.test(html) && /0\.65 \+ \(1 - t\) \* 0\.9/.test(html)],
+  ['radar does not inherit fullscreen renderer canvas CSS', /body > canvas:not\(#radar\)/.test(html) && /#radar \{[^}]*width: 92px !important;[^}]*height: 92px !important;/.test(html) && /@media \(pointer: coarse\) \{ #radar \{ width: 76px !important; height: 76px !important;/.test(html)],
   ['echo tessera title and bridge hint', /<title>Echo Tessera<\/title>/.test(html) && /<b>ECHO TESSERA<\/b>/.test(html) && /follow cyan resonance bridges/.test(html)],
   ['resonance bridges visual path', /function makeResonanceBridge\(cx, cz, axis, seed\)/.test(html) && /bridgeDeckMaterial/.test(html) && /resonance-bridge-/.test(html) && /group\.add\(makeResonanceBridge\(cx, cz, 'x', seed\), makeResonanceBridge\(cx, cz, 'z', seed \+ 17\)\)/.test(html)],
   ['fractured obelisk landmarks', /function addShardLandmark\(group, cx, cz, seed\)/.test(html) && /fractured-obelisk-landmark/.test(html) && /landmarkMaterials/.test(html)]

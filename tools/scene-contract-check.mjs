@@ -14,6 +14,7 @@ assert('markers update after camera matrix refresh', /camera\.updateMatrixWorld\
 assert('enemy cull does not award score', /if \(dist > 190\) \{ const idx = enemies\.indexOf\(e\); if \(idx >= 0\) enemies\.splice\(idx, 1\); removeEnemy\(e\); \}/.test(html));
 assert('chunk props parented into disposable group', /group\.add\(obj\);[\s\S]*scene\.add\(group\)/.test(html));
 assert('radar updates every frame', /updateEnemyMarkers\(\); updateRadar\(\); hud\.health/.test(html));
+assert('radar canvas stays compact on mobile', /body > canvas:not\(#radar\)/.test(html) && /#radar \{[^}]*width: 92px !important;[^}]*height: 92px !important;/.test(html) && /@media \(pointer: coarse\) \{ #radar \{ width: 76px !important; height: 76px !important;/.test(html));
 assert('viewmodel is camera-relative and cheap', /camera\.add\(weaponGroup\); scene\.add\(camera\)/.test(html) && /BoxGeometry\(0\.12, 0\.12, 0\.72\)/.test(html) && /weaponBarrelMat = new THREE\.MeshBasicMaterial\(\{ color: 0x38bdf8, depthTest: false, depthWrite: false \}\)/.test(html));
 assert('fire triggers flash before ray damage', /triggerMuzzleFlash\(\);\n  beep\('fire'\); rayDamage/.test(html));
 assert('flash decay runs in frame loop', /updateBullets\(dt\); updatePulses\(dt\); updateWeapon\(dt\);/.test(html) && /if \(muzzleFlashLife <= 0\) muzzleFlash\.visible = false;/.test(html));
