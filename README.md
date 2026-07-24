@@ -10,6 +10,7 @@ A no-build browser prototype generated with DeepSeek V4 Flash running on the DGX
 - Android/mobile controls: left thumb movement, right thumb look, FIRE and JUMP buttons.
 - Mobile-safe viewport/CSS: no zoom, no scroll/bounce, safe-area handling, dynamic viewport resize.
 - Mobile performance path: lower pixel ratio, chunk radius, terrain splats, spire detail, stars, and enemy count on coarse-pointer/Android devices.
+- Android Chrome render scale is capped at 0.85x and exposed in the HUD as `fps / scale` for quick field debugging.
 - Splat-pulse rifle: click/tap to fire, ray damage, glowing impact pulses.
 - Procedural enemies built from gaussian splat blobs that chase the player.
 - HUD for health, score, chunk count, splat count, and enemy count.
@@ -18,10 +19,16 @@ A no-build browser prototype generated with DeepSeek V4 Flash running on the DGX
 
 ```bash
 cd /home/hef/gaussian-splat-shooter
-python3 -m http.server 8787
+python3 -m http.server 8787 --bind 0.0.0.0
 ```
 
-Open: http://127.0.0.1:8787/
+Open on LAN: http://192.168.0.158:8787/
+
+## Verify
+
+```bash
+node tools/static-check.mjs
+```
 
 ## Notes
 

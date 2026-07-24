@@ -45,6 +45,7 @@
     <div class="row"><span>score</span><span id="score">0</span></div>
     <div class="row"><span>chunks / splats</span><span id="chunks">0 / 0</span></div>
     <div class="row"><span>enemies</span><span id="enemies">0</span></div>
+    <div class="row"><span>fps / scale</span><span id="perf">-- / --</span></div>
   </div>
   <div id="crosshair"></div>
   <div id="damage"></div>
@@ -65,9 +66,11 @@ import * as THREE from 'three';
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 850);
 const isMobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const MOBILE_RENDER_SCALE = 0.85;
+const renderScale = isMobile ? MOBILE_RENDER_SCALE : Math.min(devicePixelRatio || 1, 1.6);
 scene.fog = new THREE.FogExp2(0x06101f, isMobile ? 0.0045 : 0.010);
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isMobile ? 1.0 : 1.6));
+renderer.setPixelRatio(renderScale);
 renderer.setSize(innerWidth, innerHeight);
 renderer.setClearColor(0x030712);
 document.body.appendChild(renderer.domElement);
@@ -75,6 +78,7 @@ document.body.appendChild(renderer.domElement);
 const hud = {
   health: document.getElementById('health'), score: document.getElementById('score'),
   chunks: document.getElementById('chunks'), enemies: document.getElementById('enemies'),
+  perf: document.getElementById('perf'),
   lock: document.getElementById('lock'), damage: document.getElementById('damage'),
   moveNub: document.getElementById('moveNub'), lookNub: document.getElementById('lookNub'),
   fireBtn: document.getElementById('fireBtn'), jumpBtn: document.getElementById('jumpBtn')
@@ -377,12 +381,13 @@ function updateBullets(dt) {
     if (b.life <= 0) { scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); bullets.splice(i,1); }
   }
 }
-let last = performance.now();
+let last = performance.now(), fpsFrames = 0, fpsLast = last, fpsValue = 0;
 function frame(now) {
   const dt = Math.min(0.033, (now-last)/1000); last = now;
   updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt);
   if (player.health <= 0) { player.health = 100; player.pos.set(0, terrainHeight(0,0)+3, 0); player.score = Math.max(0, player.score - 250); spawnPulse(player.pos, 0xff2222, 80); }
-  hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length;
+  fpsFrames++; if (now - fpsLast > 500) { fpsValue = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now; }
+  hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 function resizeGame() { const w = innerWidth, h = (visualViewport && visualViewport.height) || innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); }
