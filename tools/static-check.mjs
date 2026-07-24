@@ -13,6 +13,7 @@ const checks = [
   ['touch controls', /id="touchControls"/.test(html) && /function bindTouch\(\)/.test(html)],
   ['mobile hold-to-fire cooldown', /touch\.fire = true/.test(html) && /if \(isMobile && touch\.fire\) fire\(\)/.test(html) && /let lastFire = -999/.test(html)],
   ['visible terrain mesh fallback', /makeTerrainMesh\(cx, cz\)/.test(html) && /terrainMeshMaterial/.test(html)],
+  ['mobile reduced terrain mesh segments', /const seg = isMobile \? 10 : 22;/.test(html)],
   ['mobile skips terrain wire overlay', /if \(!isMobile\) group\.add\(new THREE\.Mesh\(geom\.clone\(\), terrainWireMaterial\)\)/.test(html)],
   ['enemy weapon loop', /function fire\(\)/.test(html) && /function spawnEnemies\(\)/.test(html)],
   ['gameplay death high score', /id="deathOverlay"/.test(html) && /gss_best/.test(html) && /function showDeath\(\)/.test(html)],

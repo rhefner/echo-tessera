@@ -204,7 +204,9 @@ function makePoints(positions, colors, sizes, opacities, material) {
 const terrainMeshMaterial = new THREE.MeshBasicMaterial({ color: 0x164e63, transparent: true, opacity: isMobile ? 0.72 : 0.46, side: THREE.DoubleSide, wireframe: false });
 const terrainWireMaterial = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: isMobile ? 0.22 : 0.13, wireframe: true });
 function makeTerrainMesh(cx, cz) {
-  const seg = isMobile ? 16 : 22;
+  // DeepSeek mobile pass: keep the solid terrain fallback, but cut Android/coarse-pointer
+  // terrain mesh density. Splats carry the visual detail; fewer mesh triangles stabilize FPS.
+  const seg = isMobile ? 10 : 22;
   const verts = [], indices = [];
   for (let iz = 0; iz <= seg; iz++) for (let ix = 0; ix <= seg; ix++) {
     const x = cx * CHUNK + (ix / seg - 0.5) * CHUNK;

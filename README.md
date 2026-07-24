@@ -10,6 +10,7 @@ A no-build browser prototype generated with DeepSeek V4 Flash running on the DGX
 - Android/mobile controls: left thumb movement, right thumb look, hold-to-fire FIRE button, and JUMP button.
 - Mobile-safe viewport/CSS: no zoom, no scroll/bounce, safe-area handling, dynamic viewport resize.
 - Mobile performance path: lower pixel ratio, chunk radius, terrain splats, spire detail, stars, and enemy count on coarse-pointer/Android devices.
+- Mobile terrain mesh uses a lower segment count so splats provide detail while Android GPUs process fewer fallback-mesh triangles.
 - Mobile terrain path skips the decorative wireframe overlay to save one draw call per streamed chunk while keeping the solid cyan terrain visible.
 - Three.js is vendored locally in `vendor/three.module.js`; Android Chrome no longer depends on importmaps/CDN loading.
 - Mobile adaptive render scale starts at a conservative 0.75x, lowers resolution toward 0.65x if FPS drops under 40, then cautiously recovers when FPS is healthy.
