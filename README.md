@@ -41,4 +41,6 @@ node tools/static-check.mjs
 
 ## Notes
 
-This is a lightweight splat-rendering shooter prototype, not a full `.ply/.splat` asset loader. The world and entities are rendered as thousands of procedural gaussian point splats in real time.
+This is a lightweight splat-rendering shooter prototype, not a full `.ply/.splat` asset loader. The world and entities are rendered as a hybrid of procedural gaussian point splats, Android-safe low-poly geometry, and CanvasTexture VFX.
+
+Creative direction, working title/story, Android constraints, and feature backlog live in [`DESIGN.md`](DESIGN.md).
