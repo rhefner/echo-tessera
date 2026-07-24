@@ -68,7 +68,9 @@ Implemented now:
 - **Shattered Notes** now drop from detuned Humming Prisms as gold/cyan low-poly musical shards, appear on radar, float for a bounded lifetime, increment a notes/frequency HUD loop, retune weapon color every 5 notes, and trigger sparse memory subtitles.
 - **Echo Scars** now mark shard islands as story/navigation glyphs: shared low-poly violet hex rings and gold memory slashes near bridges/landmarks, visible on radar, chunk-local/disposable, and triggering sparse lore subtitles when approached.
 - **Bridge Note Echoes** now make Resonance Bridges feel authored: crossing a bridge leaves a bounded, pooled trail of tiny cyan/gold/violet note glyphs and plays one Voss subtitle about the bridge writing back.
+- **Stained-Glass Island Beacons** now crown each shard landmark with a shared low-poly octahedron/ring signal so islands read as authored destinations from a distance.
 - Performance hardening now reuses temp vectors in player/enemy/marker hot loops and preserves pooled/shared enemy/note/scar geometry during cleanup instead of disposing shared assets.
+- Chunk generation now reuses shared bridge deck, landmark, beacon, and prop geometries with per-mesh scale instead of allocating new Box/Cone geometry per bridge/prop/obelisk.
 - Static and contract tests for mobile visibility/gameplay markers.
 
 ## Immediate creative backlog
@@ -127,3 +129,5 @@ DeepSeek access note 2026-07-24T171234Z: this cron run attempted targeted DeepSe
 DeepSeek guidance 2026-07-24T180230Z: targeted guidance suggested **Echo Scars** as cheap persistent terrain/story landmarks. Accepted: shared low-poly glyphs, proximity lore subtitle, radar visibility, chunk-local cleanup, and no shaders/postprocessing. Adjusted: used procedural `RingGeometry`/`BoxGeometry` instead of PNG textures to keep the no-build/local-asset path simple and Android-safe.
 
 DeepSeek guidance 2026-07-24T185342Z: targeted guidance suggested a **Resonant Trail / Note Echo** on bridges using a preallocated object pool. Accepted: pooled bridge note glyphs, note/frequency color language, a single sparse subtitle, and tests proving bounded pool size and no geometry churn in the update loop. Rejected/deferred: long-lived dense trails, shader fades, and unbounded per-footstep allocations because Android Chrome draw-call and allocation budgets are already tight.
+
+DeepSeek guidance 2026-07-24T194631Z: targeted guidance suggested replacing per-chunk Box/Cone creation with shared or instanced geometry and adding stained-glass island beacons. Accepted in a low-risk form: shared bridge/prop/landmark/beacon geometries plus visible octahedron beacon crowns. Deferred full `InstancedMesh` conversion because current chunk-local cleanup and radar/story systems are mesh/group based; shared geometry removes allocation churn without a larger architectural rewrite.

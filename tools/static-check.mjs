@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+function functionChunk(name) {
+  const start = html.indexOf(`function ${name}(`);
+  if (start < 0) return '';
+  const next = html.indexOf('\nfunction ', start + 1);
+  return html.slice(start, next < 0 ? html.length : next);
+}
 const checks = [
   ['module script exists', /<script type="module">[\s\S]*<\/script>/.test(html)],
   ['local three module no importmap', /import \* as THREE from '\.\/vendor\/three\.module\.js'/.test(html) && !/type="importmap"/.test(html)],
@@ -25,6 +31,7 @@ const checks = [
   ['touch look dead zone', /const LOOK_DEAD_ZONE_PX = isMobile \? 3\.5 : 0;/.test(html) && /lookDist >= LOOK_DEAD_ZONE_PX/.test(html)],
   ['game-like sky dome', /function makeSky\(\)/.test(html) && /CanvasTexture/.test(html) && /SphereGeometry\(520/.test(html)],
   ['chunk props and cover', /const propMaterials/.test(html) && /propCount = isMobile \? 3 : 6/.test(html) && /ConeGeometry/.test(html)],
+  ['chunk props use shared geometry scale not per-prop churn', /const sharedPropConeGeom = new THREE\.ConeGeometry\(1, 1, 5\);/.test(html) && /const sharedPropBoxGeom = new THREE\.BoxGeometry\(1, 1, 1\);/.test(html) && /const geo = p % 3 === 0 \? sharedPropConeGeom : sharedPropBoxGeom;/.test(html) && !/new THREE\.(ConeGeometry|BoxGeometry)/.test(functionChunk('generateChunk'))],
   ['humming prism enemy silhouettes', /humming-prism-enemy/.test(html) && /enemyPrismGeom = new THREE\.OctahedronGeometry\(1\.25, 0\)/.test(html) && /enemyWingGeom = new THREE\.ConeGeometry\(0\.78, 1\.95, 3\)/.test(html) && /enemyMarker/.test(html) && /healthFill/.test(html)],
   ['humming prism attack telegraph', /enemyTelegraphGeom = new THREE\.TorusGeometry\(2\.18, 0\.055, 3, 3\)/.test(html) && /humming-prism-attack-telegraph/.test(html) && /e\.telegraph\.visible = charge > 0\.02/.test(html)],
   ['tutorial enemy spawn', /function spawnTutorialEnemy\(\)/.test(html) && /spawnTutorialEnemy\(\)/.test(html) && /tutorial: true/.test(html)],
@@ -36,6 +43,7 @@ const checks = [
   ['echo tessera title and bridge hint', /<title>Echo Tessera<\/title>/.test(html) && /<b>ECHO TESSERA<\/b>/.test(html) && /follow cyan resonance bridges/.test(html)],
   ['resonance bridges visual path', /function makeResonanceBridge\(cx, cz, axis, seed\)/.test(html) && /bridgeDeckMaterial/.test(html) && /resonance-bridge-/.test(html) && /group\.add\(makeResonanceBridge\(cx, cz, 'x', seed\), makeResonanceBridge\(cx, cz, 'z', seed \+ 17\)\)/.test(html)],
   ['fractured obelisk landmarks', /function addShardLandmark\(group, cx, cz, seed\)/.test(html) && /fractured-obelisk-landmark/.test(html) && /landmarkMaterials/.test(html)],
+  ['stained glass island beacons use shared low-poly geometry', /stained-glass-island-beacon/.test(html) && /stained-glass-beacon-crown/.test(html) && /const shardBeaconGeom = new THREE\.OctahedronGeometry\(1, 0\);/.test(html) && /const shardBeaconRingGeom = new THREE\.TorusGeometry\(1, 0\.045, 4, 12\);/.test(html)],
   ['procedural textures for terrain props enemies', /function makePatternTexture\(kind, a = 0, b = 0\)/.test(html) && /const terrainTexture = makePatternTexture\('terrain'/.test(html) && /map: terrainTexture/.test(html) && /map: propTexture/.test(html) && /map: enemyTexture/.test(html)],
   ['procedural skybox with clouds and moon', /function makeSkyboxTexture\(\)/.test(html) && /ctx\.ellipse/.test(html) && /new THREE\.SphereGeometry\(520, 32, 16\)/.test(html) && /const moon = new THREE\.Mesh/.test(html)],
   ['chunk collider registration and disposal', /const colliders = \[\]/.test(html) && /chunkColliders\.push\(collider\); colliders\.push\(collider\);/.test(html) && /for \(const c of chunk\.colliders \|\| \[\]\)/.test(html)],
@@ -46,6 +54,7 @@ const checks = [
   ['echo scars story glyphs', /const echoScarLines = \[/.test(html) && /function addEchoScars\(group, chunkScars, cx, cz, seed\)/.test(html) && /echo-scar-story-glyph/.test(html) && /echoScarRingGeom = new THREE\.RingGeometry\(1\.35, 1\.72, 6\)/.test(html)],
   ['echo scars proximity subtitles', /const echoScars = \[\]/.test(html) && /function updateEchoScars\(dt, now\)/.test(html) && /showMemorySubtitle\(s\.line\)/.test(html) && /updateEchoScars\(dt, now\)/.test(html)],
   ['pooled bridge note echoes', /const bridgeEchoPool = \[\]/.test(html) && /const BRIDGE_ECHO_POOL = isMobile \? 14 : 22;/.test(html) && /function isOnResonanceBridge\(x, z\)/.test(html) && /function updateBridgeEchoes\(dt, now\)/.test(html) && /pooled-bridge-note-echo/.test(html) && /updateBridgeEchoes\(dt, now\)/.test(html)],
+  ['bridge decks use shared geometry scale not per-bridge churn', /const sharedBridgeDeckGeom = new THREE\.BoxGeometry\(1, 1, 1\);/.test(html) && /new THREE\.Mesh\(sharedBridgeDeckGeom, bridgeDeckMaterial\)/.test(html) && /deck\.scale\.set\(axis === 'x' \? length : 1\.15, 0\.10, axis === 'z' \? length : 1\.15\)/.test(html) && !/new THREE\.BoxGeometry/.test(functionChunk('makeResonanceBridge'))],
   ['hot loops reuse vector temps', /tmpWish\.set\(0, 0, 0\)/.test(html) && /tmpNext\.copy\(player\.pos\)\.addScaledVector/.test(html) && /tmpEnemyTo\.copy\(player\.pos\)\.sub\(e\.pos\)/.test(html) && /tmpMarkerVec\.copy\(e\.pos\)/.test(html) && /tmpEnemyCollider\.x = e\.pos\.x/.test(html)],
   ['damage overlay uses frame timer not per-hit timeout', /let damageFlashTimer = 0;/.test(html) && /function flashDamageOverlay/.test(html) && /function updateDamageOverlay\(dt\)/.test(html) && /updateDamageOverlay\(dt\)/.test(html) && !/setTimeout\(\(\)=>hud\.damage/.test(html)],
   ['pooled/shared geometry survives cleanup', /pooledGeometries = \[enemyPrismGeom/.test(html) && /g\.userData\.sharedGeometry = true/.test(html) && /!o\.geometry\.userData\.sharedGeometry/.test(html)]
