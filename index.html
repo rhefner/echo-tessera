@@ -215,6 +215,12 @@ const bridgeDeckMaterial = new THREE.MeshBasicMaterial({ color: 0x48f3ff, transp
 const landmarkMaterials = [0x67e8f9, 0xf0abfc, 0xfbbf24, 0x34d399].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.88 }));
 const enemyBodyMaterial = new THREE.MeshBasicMaterial({ color: 0x7f1dff });
 const enemyCoreMaterial = new THREE.MeshBasicMaterial({ color: 0xff2d95 });
+const enemyWingMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.86 });
+const enemyTelegraphMaterial = new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.58, depthWrite: false });
+const enemyPrismGeom = new THREE.OctahedronGeometry(1.25, 0);
+const enemyCoreGeom = new THREE.OctahedronGeometry(0.58, 0);
+const enemyWingGeom = new THREE.ConeGeometry(0.78, 1.95, 3);
+const enemyTelegraphGeom = new THREE.TorusGeometry(2.18, 0.055, 3, 3);
 
 function makeFlashTexture() {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
@@ -536,16 +542,24 @@ function makeEnemy(x,z, opts = {}) {
     size.push((isMobile ? 5.5 : 3.4) + hash32(i,35)*7.6); opa.push(isMobile ? .82 : .66);
   }
   const group = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.95, 1.8, 4, 8), enemyBodyMaterial);
-  const core = new THREE.Mesh(new THREE.SphereGeometry(0.72, 10, 8), enemyCoreMaterial);
-  core.position.y = 0.8;
+  group.name = 'humming-prism-enemy';
+  const body = new THREE.Mesh(enemyPrismGeom, enemyBodyMaterial); body.name = 'humming-prism-octahedron';
+  body.scale.set(0.95, 1.36, 0.95); body.rotation.z = Math.PI * 0.25;
+  const core = new THREE.Mesh(enemyCoreGeom, enemyCoreMaterial); core.name = 'humming-prism-heart';
+  core.position.y = 0.05;
+  const wingL = new THREE.Mesh(enemyWingGeom, enemyWingMaterial); wingL.name = 'humming-prism-left-fin';
+  wingL.position.set(-1.20, -0.20, 0); wingL.rotation.z = Math.PI * 0.50; wingL.rotation.y = Math.PI * 0.18;
+  const wingR = new THREE.Mesh(enemyWingGeom, enemyWingMaterial); wingR.name = 'humming-prism-right-fin';
+  wingR.position.set(1.20, -0.20, 0); wingR.rotation.z = -Math.PI * 0.50; wingR.rotation.y = -Math.PI * 0.18;
+  const telegraph = new THREE.Mesh(enemyTelegraphGeom, enemyTelegraphMaterial); telegraph.name = 'humming-prism-attack-telegraph';
+  telegraph.rotation.x = Math.PI * 0.5; telegraph.visible = false;
   const points = makePoints(pos,col,size,opa,glowMaterial);
-  group.add(body, core, points); group.position.copy(base); scene.add(group);
+  group.add(body, core, wingL, wingR, telegraph, points); group.position.copy(base); scene.add(group);
   const marker = document.createElement('div'); marker.className = 'enemyMarker';
   const bar = document.createElement('div'); bar.className = 'enemyBar'; const fill = document.createElement('div'); fill.className = 'enemyFill';
   bar.appendChild(fill); marker.appendChild(bar); document.body.appendChild(marker);
   const hp = opts.hp || 100;
-  return { object: group, pos: base, hp, maxHp: hp, radius: 3.6, speed: opts.speed || (4.4 + Math.random()*1.8), marker, healthFill: fill, tutorial: !!opts.tutorial };
+  return { object: group, body, core, wingL, wingR, telegraph, pos: base, hp, maxHp: hp, radius: 3.8, speed: opts.speed || (4.4 + Math.random()*1.8), marker, healthFill: fill, tutorial: !!opts.tutorial, humPhase: Math.random() * Math.PI * 2 };
 }
 function updateEnemyMarkers() {
   camera.updateMatrixWorld();
@@ -623,6 +637,19 @@ function updateEnemies(dt) {
     const to = player.pos.clone().sub(e.pos); const dist = to.length(); to.y = 0; if (to.lengthSq()) to.normalize();
     e.pos.addScaledVector(to, e.speed * dt); e.pos.y = THREE.MathUtils.damp(e.pos.y, terrainHeight(e.pos.x,e.pos.z)+2.3+Math.sin(performance.now()/280+e.speed)*.8, 4, dt);
     e.object.position.copy(e.pos); e.object.rotation.y += dt * 1.2;
+    const beat = performance.now() * 0.006 + e.humPhase;
+    const pulse = 1 + Math.sin(beat) * 0.10;
+    e.body.scale.set(0.95 * pulse, 1.36 * (1 + Math.sin(beat + 1.4) * 0.07), 0.95 * pulse);
+    e.core.scale.setScalar(1.0 + Math.sin(beat * 1.7) * 0.16);
+    e.wingL.rotation.y = Math.PI * 0.18 + Math.sin(beat) * 0.24;
+    e.wingR.rotation.y = -Math.PI * 0.18 - Math.sin(beat) * 0.24;
+    const charge = THREE.MathUtils.clamp(1 - (dist - 3.2) / 8.0, 0, 1);
+    e.telegraph.visible = charge > 0.02;
+    if (e.telegraph.visible) {
+      const s = 0.72 + charge * 0.55 + Math.sin(beat * 2.2) * 0.09;
+      e.telegraph.scale.setScalar(s);
+      e.telegraph.rotation.z += dt * (3.2 + charge * 5.0);
+    }
     if (dist < 3.2) { player.health = Math.max(0, player.health - 26*dt); hud.damage.style.opacity = .9; e.damageTick = (e.damageTick || 0) - dt; if (e.damageTick <= 0) { e.damageTick = 0.35; beep('damage'); } setTimeout(()=>hud.damage.style.opacity=0, 80); }
     if (dist > 190) { const idx = enemies.indexOf(e); if (idx >= 0) enemies.splice(idx, 1); removeEnemy(e); }
   }
