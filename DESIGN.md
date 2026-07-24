@@ -66,6 +66,7 @@ Implemented now:
 - Per-island **Fractured Obelisk** landmarks with seeded stained-glass colors and glow rings.
 - **Humming Prism** enemies now use a readable low-poly crystal silhouette: octahedron body, magenta heart, gold triangular fins, splat aura, and a proximity attack telegraph ring.
 - **Shattered Notes** now drop from detuned Humming Prisms as gold/cyan low-poly musical shards, appear on radar, float for a bounded lifetime, increment a notes/frequency HUD loop, retune weapon color every 5 notes, and trigger sparse memory subtitles.
+- **Echo Scars** now mark shard islands as story/navigation glyphs: shared low-poly violet hex rings and gold memory slashes near bridges/landmarks, visible on radar, chunk-local/disposable, and triggering sparse lore subtitles when approached.
 - Static and contract tests for mobile visibility/gameplay markers.
 
 ## Immediate creative backlog
@@ -91,6 +92,7 @@ Implemented now:
 5. **Memory subtitle system**
    - On first kill or pickup: show one short lore line.
    - Keep it diegetic and sparse.
+   - Echo Scars now add place-based lore lines so islands feel recorded/haunted rather than randomly generated.
 
 6. **Android packaging path**
    - Keep all assets local and small.
@@ -118,3 +120,5 @@ DeepSeek guidance 2026-07-24: prioritize low-poly resonance bridges and island l
 DeepSeek access note 2026-07-24T162438Z: this cron run attempted targeted DeepSeek guidance for the Humming Prism enemy pass, but local security approval gating blocked both the `.run` URL and raw LAN IP POST from executing autonomously. Proceeded with the pass using the existing design principle already recorded above: readable enemies need distinct silhouettes, color language, and telegraphed attacks. Accepted implementation: shared low-poly octahedra/cones/torus ring. Rejected/deferred: shader-driven enemy materials or per-enemy dynamic lights due to Android/no-build constraints.
 
 DeepSeek access note 2026-07-24T171234Z: this cron run attempted targeted DeepSeek guidance for Shattered Notes pickups and memory subtitles, but the `.run` endpoint again paused on security approval. Proceeded from DESIGN.md: visible music-as-pickup, sparse diegetic lore, shared low-poly meshes, radar readability, and bounded pickup lifetime for mobile.
+
+DeepSeek guidance 2026-07-24T180230Z: targeted guidance suggested **Echo Scars** as cheap persistent terrain/story landmarks. Accepted: shared low-poly glyphs, proximity lore subtitle, radar visibility, chunk-local cleanup, and no shaders/postprocessing. Adjusted: used procedural `RingGeometry`/`BoxGeometry` instead of PNG textures to keep the no-build/local-asset path simple and Android-safe.

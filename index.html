@@ -262,6 +262,8 @@ const terrainWireMaterial = new THREE.MeshBasicMaterial({ color: 0x67e8f9, trans
 const propMaterials = [0x6b3f2a, 0x7c5c36, 0x1f6f78, 0x5b6e35].map(c => new THREE.MeshBasicMaterial({ color: c, map: propTexture }));
 const bridgeDeckMaterial = new THREE.MeshBasicMaterial({ color: 0x48f3ff, transparent: true, opacity: isMobile ? 0.34 : 0.26, depthWrite: false });
 const landmarkMaterials = [0x67e8f9, 0xf0abfc, 0xfbbf24, 0x34d399].map(c => new THREE.MeshBasicMaterial({ color: c, map: propTexture, transparent: true, opacity: 0.88 }));
+const echoScarMaterial = new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: isMobile ? 0.68 : 0.56, depthWrite: false, side: THREE.DoubleSide });
+const echoScarSlashMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: isMobile ? 0.72 : 0.60, depthWrite: false });
 const enemyBodyMaterial = new THREE.MeshBasicMaterial({ color: 0x7f1dff, map: enemyTexture });
 const enemyCoreMaterial = new THREE.MeshBasicMaterial({ color: 0xff2d95, map: enemyTexture });
 const enemyWingMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, map: enemyTexture, transparent: true, opacity: 0.86 });
@@ -275,6 +277,8 @@ const enemyTelegraphGeom = new THREE.TorusGeometry(2.18, 0.055, 3, 3);
 const noteStemGeom = new THREE.BoxGeometry(0.16, 1.35, 0.16);
 const noteHeadGeom = new THREE.OctahedronGeometry(0.42, 0);
 const noteRingGeom = new THREE.TorusGeometry(0.78, 0.035, 4, 16);
+const echoScarRingGeom = new THREE.RingGeometry(1.35, 1.72, 6);
+const echoScarSlashGeom = new THREE.BoxGeometry(2.35, 0.055, 0.18);
 function makeFlashTexture() {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
   const ctx = canvas.getContext('2d');
@@ -393,6 +397,40 @@ function addShardLandmark(group, cx, cz, seed) {
   }
   group.add(makePoints(ringPos, ringCol, ringSize, ringOpa, glowMaterial));
 }
+const echoScarLines = [
+  'SCAR: Bridge collapse replaying — the road remembers both shores.',
+  'SCAR: First Shattering imprint. Someone sang here until the sky folded.',
+  'SCAR: Cartographer Voss marked this plate safe, then crossed his own note out.',
+  'SCAR: Hive archive bruise — individuality leaked through the glass.'
+];
+const echoScars = [];
+function addEchoScars(group, chunkScars, cx, cz, seed) {
+  // DeepSeek suggested cheap story/navigation scars: shared low-poly glyphs placed
+  // near bridges and obelisks. They make islands feel authored without shaders,
+  // lights, textures, or per-frame geometry churn on Android Chrome.
+  const scarCount = isMobile ? 2 : 3;
+  for (let i = 0; i < scarCount; i++) {
+    const px = cx * CHUNK + (hash32(seed, i, 131) - 0.5) * CHUNK * 0.58;
+    const pz = cz * CHUNK + (hash32(seed, i, 132) - 0.5) * CHUNK * 0.58;
+    const y = terrainHeight(px, pz) + 0.16;
+    const glyph = new THREE.Group(); glyph.name = 'echo-scar-story-glyph';
+    const ring = new THREE.Mesh(echoScarRingGeom, echoScarMaterial); ring.name = 'echo-scar-hex-ring';
+    ring.userData.sharedGeometry = true;
+    ring.rotation.x = -Math.PI * 0.5;
+    const slashA = new THREE.Mesh(echoScarSlashGeom, echoScarSlashMaterial); slashA.name = 'echo-scar-memory-slash';
+    const slashB = new THREE.Mesh(echoScarSlashGeom, echoScarSlashMaterial); slashB.name = 'echo-scar-memory-slash-cross';
+    slashA.userData.sharedGeometry = slashB.userData.sharedGeometry = true;
+    slashA.rotation.y = hash32(seed, i, 133) * Math.PI; slashB.rotation.y = slashA.rotation.y + Math.PI * 0.5;
+    glyph.add(ring, slashA, slashB);
+    glyph.position.set(px, y, pz); glyph.rotation.y = hash32(seed, i, 134) * Math.PI * 2;
+    const baseScale = 0.82 + hash32(seed, i, 135) * 0.32;
+    glyph.scale.setScalar(baseScale);
+    group.add(glyph);
+    const lineIndex = ((cx * 7 + cz * 11 + i) % echoScarLines.length + echoScarLines.length) % echoScarLines.length;
+    const scar = { object: glyph, pos: new THREE.Vector3(px, y, pz), baseY: y, baseScale, phase: hash32(seed, i, 136) * Math.PI * 2, seen: false, line: echoScarLines[lineIndex] };
+    chunkScars.push(scar); echoScars.push(scar);
+  }
+}
 
 const CHUNK = 42, RADIUS = isMobile ? 2 : 3;
 const START_BEACON_RADIUS = isMobile ? 2 : 1;
@@ -448,11 +486,13 @@ function generateChunk(cx, cz) {
   }
   const group = new THREE.Group();
   const chunkColliders = [];
+  const chunkScars = [];
   const terrainMesh = makeTerrainMesh(cx, cz);
   const pts = makePoints(pos, col, size, opa, terrainMaterial);
   group.add(terrainMesh, pts);
   group.add(makeResonanceBridge(cx, cz, 'x', seed), makeResonanceBridge(cx, cz, 'z', seed + 17));
   addShardLandmark(group, cx, cz, seed);
+  addEchoScars(group, chunkScars, cx, cz, seed);
   const propCount = isMobile ? 3 : 6;
   for (let p = 0; p < propCount; p++) {
     const px = cx * CHUNK + (hash32(seed, p, 50) - 0.5) * CHUNK * 0.72;
@@ -469,7 +509,7 @@ function generateChunk(cx, cz) {
   }
   scene.add(group);
   totalSplats += pos.length / 3;
-  return { object: group, count: pos.length / 3, colliders: chunkColliders };
+  return { object: group, count: pos.length / 3, colliders: chunkColliders, scars: chunkScars };
 }
 function updateChunks() {
   const pcx = Math.floor(player.pos.x / CHUNK), pcz = Math.floor(player.pos.z / CHUNK);
@@ -480,8 +520,9 @@ function updateChunks() {
     if (!chunks.has(key)) chunks.set(key, generateChunk(pcx + dx, pcz + dz));
   }
   for (const [key, chunk] of chunks) if (!needed.has(key)) {
-    totalSplats -= chunk.count; scene.remove(chunk.object); chunk.object.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    totalSplats -= chunk.count; scene.remove(chunk.object); chunk.object.traverse(o => { if (o.geometry && !o.userData.sharedGeometry) o.geometry.dispose(); });
     for (const c of chunk.colliders || []) { const i = colliders.indexOf(c); if (i >= 0) colliders.splice(i, 1); }
+    for (const s of chunk.scars || []) { const i = echoScars.indexOf(s); if (i >= 0) echoScars.splice(i, 1); }
     chunks.delete(key);
   }
 }
@@ -620,6 +661,20 @@ function updateShatteredNotes(dt, now) {
     const d = n.object.position.distanceTo(player.pos);
     if (d < 3.0) { collectShatteredNote(n); continue; }
     if (n.life <= 0) { scene.remove(n.object); notePickups.splice(i, 1); }
+  }
+}
+function updateEchoScars(dt, now) {
+  for (const s of echoScars) {
+    const shimmer = 1 + Math.sin(now * 0.0025 + s.phase) * 0.055;
+    s.object.scale.setScalar(s.baseScale * shimmer);
+    s.object.position.y = s.baseY + Math.sin(now * 0.0018 + s.phase) * 0.045;
+    const dx = s.pos.x - player.pos.x, dz = s.pos.z - player.pos.z;
+    const d2 = dx * dx + dz * dz;
+    if (!s.seen && d2 < 7.5 * 7.5) {
+      s.seen = true;
+      showMemorySubtitle(s.line);
+      spawnPulse(s.pos, 0xc084fc, isMobile ? 22 : 34);
+    }
   }
 }
 
@@ -807,6 +862,7 @@ function updatePulses(dt) {
 function updateWorldVfx(now) {
   // Shared material pulse keeps all resonance bridges alive-looking with one cheap value change.
   bridgeDeckMaterial.opacity = (isMobile ? 0.28 : 0.22) + Math.sin(now * 0.0022) * 0.06;
+  echoScarMaterial.opacity = (isMobile ? 0.62 : 0.50) + Math.sin(now * 0.0020) * 0.10;
 }
 
 function updateRadar() {
@@ -824,6 +880,11 @@ function updateRadar() {
     const rx = THREE.MathUtils.clamp(dx / 90, -1, 1) * 38, rz = THREE.MathUtils.clamp(dz / 90, -1, 1) * 38;
     ctx.fillStyle = '#fbbf24'; ctx.fillRect(cx+rx-2, cy+rz-2, 4, 4);
   }
+  for (const s of echoScars) {
+    const dx = s.pos.x - player.pos.x, dz = s.pos.z - player.pos.z;
+    const rx = THREE.MathUtils.clamp(dx / 90, -1, 1) * 38, rz = THREE.MathUtils.clamp(dz / 90, -1, 1) * 38;
+    ctx.strokeStyle = s.seen ? '#a78bfa' : '#f0abfc'; ctx.beginPath(); ctx.rect(cx+rx-2.5, cy+rz-2.5, 5, 5); ctx.stroke();
+  }
 }
 
 let last = performance.now(), fpsFrames = 0, fpsLast = last, fpsValue = 0, perfAdjustLast = last;
@@ -837,7 +898,7 @@ function applyRenderScale(nextScale) {
 function frame(now) {
   const dt = Math.min(0.033, (now-last)/1000); last = now;
   if (dead) { deathTimer -= dt; updatePulses(dt); if (deathTimer <= 0) respawn(); }
-  else { if (isMobile && touch.fire) fire(); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateShatteredNotes(dt, now); updateMemorySubtitle(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
+  else { if (isMobile && touch.fire) fire(); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateShatteredNotes(dt, now); updateEchoScars(dt, now); updateMemorySubtitle(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
   fpsFrames++; if (now - fpsLast > 500) { fpsValue = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now; }
   if (isMobile && now - perfAdjustLast > 3000 && fpsValue > 0) {
     perfAdjustLast = now;

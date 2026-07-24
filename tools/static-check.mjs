@@ -42,7 +42,9 @@ const checks = [
   ['player physics and cylinder collision', /const PLAYER_RADIUS = 1\.0, PLAYER_HEIGHT = 2\.4;/.test(html) && /function resolveCylinderCollision\(pos, collider/.test(html) && /function resolveWorldCollision\(pos\)/.test(html) && /player\.contactCooldown/.test(html)],
   ['typical FPS mouse look drives movement axes', /function getLookMoveAxes\(\)/.test(html) && /new THREE\.Vector3\(-Math\.sin\(player\.yaw\), 0, -Math\.cos\(player\.yaw\)\)/.test(html) && /new THREE\.Vector3\(Math\.cos\(player\.yaw\), 0, -Math\.sin\(player\.yaw\)\)/.test(html) && /const \{ fwd, right \} = getLookMoveAxes\(\)/.test(html)],
   ['shattered notes pickup HUD loop', /id="notes"/.test(html) && /const notePickups = \[\]/.test(html) && /function spawnShatteredNote\(center\)/.test(html) && /function collectShatteredNote\(n\)/.test(html) && /hud\.notes\.textContent/.test(html)],
-  ['memory subtitles after note collection', /id="memorySubtitle"/.test(html) && /const memoryLines = \[/.test(html) && /function showMemorySubtitle\(text\)/.test(html) && /updateMemorySubtitle\(dt\)/.test(html)]
+  ['memory subtitles after note collection', /id="memorySubtitle"/.test(html) && /const memoryLines = \[/.test(html) && /function showMemorySubtitle\(text\)/.test(html) && /updateMemorySubtitle\(dt\)/.test(html)],
+  ['echo scars story glyphs', /const echoScarLines = \[/.test(html) && /function addEchoScars\(group, chunkScars, cx, cz, seed\)/.test(html) && /echo-scar-story-glyph/.test(html) && /echoScarRingGeom = new THREE\.RingGeometry\(1\.35, 1\.72, 6\)/.test(html)],
+  ['echo scars proximity subtitles', /const echoScars = \[\]/.test(html) && /function updateEchoScars\(dt, now\)/.test(html) && /showMemorySubtitle\(s\.line\)/.test(html) && /updateEchoScars\(dt, now\)/.test(html)]
 ];
 const failed = checks.filter(([, ok]) => !ok);
 for (const [name, ok] of checks) console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`);
