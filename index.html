@@ -300,6 +300,7 @@ for (const g of pooledGeometries) g.userData.sharedGeometry = true;
 const tmpFireDir = new THREE.Vector3(), tmpFireOrigin = new THREE.Vector3(), tmpRayTo = new THREE.Vector3();
 const tmpMarkerVec = new THREE.Vector3(), tmpEnemyTo = new THREE.Vector3(), tmpWish = new THREE.Vector3(), tmpNext = new THREE.Vector3(), tmpFwd = new THREE.Vector3(), tmpRight = new THREE.Vector3(), tmpCameraOffset = new THREE.Vector3(0, 0.65, 0);
 const tmpEnemyCollider = { x: 0, z: 0, y0: 0, y1: 0, radius: 0 };
+const tmpPulseColor = new THREE.Color();
 function makeFlashTexture() {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
   const ctx = canvas.getContext('2d');
@@ -638,6 +639,23 @@ const bulletGeom = new THREE.SphereGeometry(0.10, isMobile ? 5 : 6, isMobile ? 3
 const bulletMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
 const bullets = [];
 const pulses = [];
+const TESSERA_PULSE_POOL = isMobile ? 8 : 12, TESSERA_PULSE_POINTS = 90;
+let tesseraPulseCursor = 0;
+function makeTesseraPulseSlot() {
+  const geom = new THREE.BufferGeometry();
+  const positions = new Float32Array(TESSERA_PULSE_POINTS * 3);
+  const colors = new Float32Array(TESSERA_PULSE_POINTS * 3);
+  const sizes = new Float32Array(TESSERA_PULSE_POINTS);
+  const opacities = new Float32Array(TESSERA_PULSE_POINTS);
+  geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geom.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+  geom.setAttribute('opacity', new THREE.BufferAttribute(opacities, 1));
+  geom.setDrawRange(0, 0);
+  const points = new THREE.Points(geom, glowMaterial); points.name = 'pooled-tessera-detune-burst'; points.visible = false; scene.add(points);
+  return { points, positions, colors, sizes, opacities, life: 0, maxLife: 0.22, count: 0 };
+}
+const tesseraPulsePool = Array.from({ length: TESSERA_PULSE_POOL }, makeTesseraPulseSlot);
 const notePickups = [];
 let lastFire = -999;
 function fire() {
@@ -667,13 +685,33 @@ function rayDamage(origin, dir) {
   }
 }
 function spawnPulse(center, hex, n) {
-  const pos=[], col=[], size=[], opa=[]; const c = new THREE.Color(hex);
-  for (let i=0;i<n;i++) {
-    const v = new THREE.Vector3(hash32(i,1)-.5, hash32(i,2)-.5, hash32(i,3)-.5).normalize().multiplyScalar(hash32(i,4)*2.8);
-    pos.push(center.x+v.x, center.y+v.y, center.z+v.z); col.push(c.r,c.g,c.b); size.push(4+hash32(i,5)*7); opa.push(.72);
+  const slot = tesseraPulsePool[tesseraPulseCursor++ % tesseraPulsePool.length];
+  const count = Math.min(n, TESSERA_PULSE_POINTS);
+  tmpPulseColor.setHex(hex);
+  slot.points.position.copy(center);
+  slot.life = slot.maxLife = 0.22 + Math.min(count, 90) * 0.0012;
+  slot.count = count;
+  for (let i=0;i<count;i++) {
+    const ax = hash32(i,1)-.5, ay = hash32(i,2)-.5, az = hash32(i,3)-.5;
+    const invLen = 1 / Math.max(0.001, Math.hypot(ax, ay, az));
+    const dist = hash32(i,4)*2.8;
+    const p3 = i * 3;
+    slot.positions[p3] = ax * invLen * dist;
+    slot.positions[p3 + 1] = ay * invLen * dist;
+    slot.positions[p3 + 2] = az * invLen * dist;
+    slot.colors[p3] = tmpPulseColor.r;
+    slot.colors[p3 + 1] = tmpPulseColor.g;
+    slot.colors[p3 + 2] = tmpPulseColor.b;
+    slot.sizes[i] = 4+hash32(i,5)*7;
+    slot.opacities[i] = .72;
   }
-  const pts = makePoints(pos,col,size,opa,glowMaterial); scene.add(pts);
-  pulses.push({ points: pts, life: 0.22 });
+  slot.points.geometry.setDrawRange(0, count);
+  slot.points.geometry.attributes.position.needsUpdate = true;
+  slot.points.geometry.attributes.color.needsUpdate = true;
+  slot.points.geometry.attributes.size.needsUpdate = true;
+  slot.points.geometry.attributes.opacity.needsUpdate = true;
+  slot.points.visible = true;
+  if (!pulses.includes(slot)) pulses.push(slot);
 }
 function spawnShatteredNote(center) {
   const group = new THREE.Group(); group.name = 'shattered-note-pickup';
@@ -952,7 +990,11 @@ function updateBullets(dt) {
 function updatePulses(dt) {
   for (let i=pulses.length-1; i>=0; i--) {
     const p = pulses[i]; p.life -= dt;
-    if (p.life <= 0) { scene.remove(p.points); p.points.geometry.dispose(); pulses.splice(i,1); }
+    const t = Math.max(0, p.life / p.maxLife);
+    p.points.scale.setScalar(0.72 + (1 - t) * 1.15);
+    for (let j=0;j<p.count;j++) p.opacities[j] = 0.72 * t;
+    p.points.geometry.attributes.opacity.needsUpdate = true;
+    if (p.life <= 0) { p.points.visible = false; p.points.scale.setScalar(1); p.points.geometry.setDrawRange(0, 0); pulses.splice(i,1); }
   }
 }
 function updateWorldVfx(now) {

@@ -26,6 +26,7 @@ const checks = [
   ['gameplay death high score', /id="deathOverlay"/.test(html) && /gss_best/.test(html) && /function showDeath\(\)/.test(html)],
   ['procedural audio', /function unlockAudio\(\)/.test(html) && /AudioContext/.test(html) && /function beep\(type\)/.test(html)],
   ['pulse lifetime cleanup', /const pulses = \[\]/.test(html) && /function updatePulses\(dt\)/.test(html) && !/setTimeout\(\(\)=>\{scene\.remove\(pts\)/.test(html)],
+  ['pooled tessera detune bursts', /const TESSERA_PULSE_POOL = isMobile \? 8 : 12, TESSERA_PULSE_POINTS = 90;/.test(html) && /pooled-tessera-detune-burst/.test(html) && /tesseraPulsePool\[tesseraPulseCursor\+\+ % tesseraPulsePool\.length\]/.test(html) && !/new THREE\.Vector3\(hash32\(i,1\)/.test(html)],
   ['shared bullet geometry', /const bulletGeom = new THREE\.SphereGeometry/.test(html) && /new THREE\.Mesh\(bulletGeom, bulletMat\)/.test(html) && !/b\.mesh\.geometry\.dispose/.test(html)],
   ['touch movement smoothing', /const smoothMove = \{ x: 0, y: 0 \}/.test(html) && /smoothMove\.x \+=/.test(html)],
   ['touch look dead zone', /const LOOK_DEAD_ZONE_PX = isMobile \? 3\.5 : 0;/.test(html) && /lookDist >= LOOK_DEAD_ZONE_PX/.test(html)],
