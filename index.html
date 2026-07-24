@@ -76,7 +76,7 @@ import * as THREE from './vendor/three.module.js';
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 850);
 const isMobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-const MOBILE_RENDER_SCALE = 0.85;
+const MOBILE_RENDER_SCALE = 0.75;
 const MOBILE_MIN_RENDER_SCALE = 0.65;
 let renderScale = isMobile ? MOBILE_RENDER_SCALE : Math.min(devicePixelRatio || 1, 1.6);
 scene.fog = new THREE.FogExp2(0x06101f, isMobile ? 0.0045 : 0.010);
