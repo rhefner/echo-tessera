@@ -315,6 +315,7 @@ const touch = {
   fire: false
 };
 const smoothMove = { x: 0, y: 0 };
+const LOOK_DEAD_ZONE_PX = isMobile ? 3.5 : 0;
 function clampStick(v) { return THREE.MathUtils.clamp(v / 56, -1, 1); }
 function setNub(el, x, y) { el.style.transform = `translate(${THREE.MathUtils.clamp(x, -48, 48)}px, ${THREE.MathUtils.clamp(y, -48, 48)}px)`; }
 function resetTouchSide(side) {
@@ -339,7 +340,10 @@ function bindTouch() {
         touch.move.x = clampStick(dx); touch.move.y = clampStick(dy); setNub(hud.moveNub, dx, dy);
       } else if (t.identifier === touch.look.id) {
         const dx = t.clientX - touch.look.lastX, dy = t.clientY - touch.look.lastY;
-        player.yaw -= dx * 0.0042; player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0038, -1.25, 1.25);
+        const lookDist = Math.hypot(dx, dy);
+        if (lookDist >= LOOK_DEAD_ZONE_PX) {
+          player.yaw -= dx * 0.0042; player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0038, -1.25, 1.25);
+        }
         touch.look.lastX = t.clientX; touch.look.lastY = t.clientY; touch.look.x += dx; touch.look.y += dy; setNub(hud.lookNub, touch.look.x * .45, touch.look.y * .45);
       }
     }

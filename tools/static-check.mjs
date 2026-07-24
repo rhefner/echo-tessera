@@ -19,7 +19,8 @@ const checks = [
   ['procedural audio', /function unlockAudio\(\)/.test(html) && /AudioContext/.test(html) && /function beep\(type\)/.test(html)],
   ['pulse lifetime cleanup', /const pulses = \[\]/.test(html) && /function updatePulses\(dt\)/.test(html) && !/setTimeout\(\(\)=>\{scene\.remove\(pts\)/.test(html)],
   ['shared bullet geometry', /const bulletGeom = new THREE\.SphereGeometry/.test(html) && /new THREE\.Mesh\(bulletGeom, bulletMat\)/.test(html) && !/b\.mesh\.geometry\.dispose/.test(html)],
-  ['touch movement smoothing', /const smoothMove = \{ x: 0, y: 0 \}/.test(html) && /smoothMove\.x \+=/.test(html)]
+  ['touch movement smoothing', /const smoothMove = \{ x: 0, y: 0 \}/.test(html) && /smoothMove\.x \+=/.test(html)],
+  ['touch look dead zone', /const LOOK_DEAD_ZONE_PX = isMobile \? 3\.5 : 0;/.test(html) && /const lookDist = Math\.hypot\(dx, dy\);/.test(html) && /lookDist >= LOOK_DEAD_ZONE_PX/.test(html)]
 ];
 const failed = checks.filter(([, ok]) => !ok);
 for (const [name, ok] of checks) console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`);
