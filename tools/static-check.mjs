@@ -39,7 +39,9 @@ const checks = [
   ['procedural textures for terrain props enemies', /function makePatternTexture\(kind, a = 0, b = 0\)/.test(html) && /const terrainTexture = makePatternTexture\('terrain'/.test(html) && /map: terrainTexture/.test(html) && /map: propTexture/.test(html) && /map: enemyTexture/.test(html)],
   ['procedural skybox with clouds and moon', /function makeSkyboxTexture\(\)/.test(html) && /ctx\.ellipse/.test(html) && /new THREE\.SphereGeometry\(520, 32, 16\)/.test(html) && /const moon = new THREE\.Mesh/.test(html)],
   ['chunk collider registration and disposal', /const colliders = \[\]/.test(html) && /chunkColliders\.push\(collider\); colliders\.push\(collider\);/.test(html) && /for \(const c of chunk\.colliders \|\| \[\]\)/.test(html)],
-  ['player physics and cylinder collision', /const PLAYER_RADIUS = 1\.0, PLAYER_HEIGHT = 2\.4;/.test(html) && /function resolveCylinderCollision\(pos, collider/.test(html) && /function resolveWorldCollision\(pos\)/.test(html) && /player\.contactCooldown/.test(html)]
+  ['player physics and cylinder collision', /const PLAYER_RADIUS = 1\.0, PLAYER_HEIGHT = 2\.4;/.test(html) && /function resolveCylinderCollision\(pos, collider/.test(html) && /function resolveWorldCollision\(pos\)/.test(html) && /player\.contactCooldown/.test(html)],
+  ['shattered notes pickup HUD loop', /id="notes"/.test(html) && /const notePickups = \[\]/.test(html) && /function spawnShatteredNote\(center\)/.test(html) && /function collectShatteredNote\(n\)/.test(html) && /hud\.notes\.textContent/.test(html)],
+  ['memory subtitles after note collection', /id="memorySubtitle"/.test(html) && /const memoryLines = \[/.test(html) && /function showMemorySubtitle\(text\)/.test(html) && /updateMemorySubtitle\(dt\)/.test(html)]
 ];
 const failed = checks.filter(([, ok]) => !ok);
 for (const [name, ok] of checks) console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`);

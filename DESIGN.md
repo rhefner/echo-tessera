@@ -65,6 +65,7 @@ Implemented now:
 - Mobile-cheap **Resonance Bridges**: cyan glass decks plus glow beads between shard islands.
 - Per-island **Fractured Obelisk** landmarks with seeded stained-glass colors and glow rings.
 - **Humming Prism** enemies now use a readable low-poly crystal silhouette: octahedron body, magenta heart, gold triangular fins, splat aura, and a proximity attack telegraph ring.
+- **Shattered Notes** now drop from detuned Humming Prisms as gold/cyan low-poly musical shards, appear on radar, float for a bounded lifetime, increment a notes/frequency HUD loop, retune weapon color every 5 notes, and trigger sparse memory subtitles.
 - Static and contract tests for mobile visibility/gameplay markers.
 
 ## Immediate creative backlog
@@ -78,9 +79,10 @@ Implemented now:
    - Next: vary elites with different fin counts/colors and attack rhythms.
 
 3. **Shattered Notes pickup loop**
-   - Enemy drops a gold/cyan note pickup.
-   - HUD tracks notes.
-   - Every 5 notes changes weapon color/frequency.
+   - Implemented first pass: enemies drop gold/cyan note pickups with shared low-poly note geometry.
+   - HUD tracks notes/frequency.
+   - Every 5 notes changes weapon color/frequency and advances the memory subtitle cadence.
+   - Next: make frequency tiers affect enemy stagger rhythm or bridge activation gates.
 
 4. **Resonance Bridges**
    - Procedural sine-wave bridges between nearby chunk centers.
@@ -114,3 +116,5 @@ Useful game-design principle from quick research: readable enemy design relies o
 DeepSeek guidance 2026-07-24: prioritize low-poly resonance bridges and island landmarks over shader-heavy effects for the next visible pass. Accepted: use seeded fractured obelisks and pulsing cyan bridges to make chunks read as authored shard islands. Rejected/deferred: custom bridge shaders and point lights because the no-build Android path should avoid extra shader/debug complexity and mobile light cost for now.
 
 DeepSeek access note 2026-07-24T162438Z: this cron run attempted targeted DeepSeek guidance for the Humming Prism enemy pass, but local security approval gating blocked both the `.run` URL and raw LAN IP POST from executing autonomously. Proceeded with the pass using the existing design principle already recorded above: readable enemies need distinct silhouettes, color language, and telegraphed attacks. Accepted implementation: shared low-poly octahedra/cones/torus ring. Rejected/deferred: shader-driven enemy materials or per-enemy dynamic lights due to Android/no-build constraints.
+
+DeepSeek access note 2026-07-24T171234Z: this cron run attempted targeted DeepSeek guidance for Shattered Notes pickups and memory subtitles, but the `.run` endpoint again paused on security approval. Proceeded from DESIGN.md: visible music-as-pickup, sparse diegetic lore, shared low-poly meshes, radar readability, and bounded pickup lifetime for mobile.

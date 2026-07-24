@@ -154,6 +154,24 @@ function respawn() {
   player.pitch = isMobile ? 0.52 : 0.36; player.score = Math.max(0, player.score - 250);
   spawnPulse(player.pos, 0x67e8f9, 70);
 }
+const memoryLines = [
+  'VOSS: The first note is not sound. It is a place remembering its edge.',
+  'KAI: A city flickered there — stained windows falling upward.',
+  'HIVE: Individuality creates noise. Noise creates stars.',
+  'VOSS: Collect five notes and the drone retunes. Do not let the chorus name you.',
+  'KAI: Every prism was carrying a person-shaped silence.'
+];
+let memoryTimer = 0, memoryIndex = 0;
+function showMemorySubtitle(text) {
+  hud.memorySubtitle.textContent = text;
+  hud.memorySubtitle.style.opacity = 1;
+  memoryTimer = 4.2;
+}
+function updateMemorySubtitle(dt) {
+  if (memoryTimer <= 0) return;
+  memoryTimer -= dt;
+  if (memoryTimer <= 0) hud.memorySubtitle.style.opacity = 0;
+}
 window.addEventListener('pointerdown', unlockAudio, { once: false });
 hud.restartBtn.addEventListener('click', () => { unlockAudio(); respawn(); });
 
@@ -213,20 +231,6 @@ function makePoints(positions, colors, sizes, opacities, material) {
   return new THREE.Points(geom, material);
 }
 
-const terrainMeshMaterial = new THREE.MeshBasicMaterial({ color: 0x6ee7b7, map: terrainTexture, transparent: true, opacity: isMobile ? 0.92 : 0.78, side: THREE.DoubleSide, wireframe: false });
-const terrainWireMaterial = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: isMobile ? 0.22 : 0.13, wireframe: true });
-const propMaterials = [0x6b3f2a, 0x7c5c36, 0x1f6f78, 0x5b6e35].map(c => new THREE.MeshBasicMaterial({ color: c, map: propTexture }));
-const bridgeDeckMaterial = new THREE.MeshBasicMaterial({ color: 0x48f3ff, transparent: true, opacity: isMobile ? 0.34 : 0.26, depthWrite: false });
-const landmarkMaterials = [0x67e8f9, 0xf0abfc, 0xfbbf24, 0x34d399].map(c => new THREE.MeshBasicMaterial({ color: c, map: propTexture, transparent: true, opacity: 0.88 }));
-const enemyBodyMaterial = new THREE.MeshBasicMaterial({ color: 0x7f1dff, map: enemyTexture });
-const enemyCoreMaterial = new THREE.MeshBasicMaterial({ color: 0xff2d95, map: enemyTexture });
-const enemyWingMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, map: enemyTexture, transparent: true, opacity: 0.86 });
-const enemyTelegraphMaterial = new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.58, depthWrite: false });
-const enemyPrismGeom = new THREE.OctahedronGeometry(1.25, 0);
-const enemyCoreGeom = new THREE.OctahedronGeometry(0.58, 0);
-const enemyWingGeom = new THREE.ConeGeometry(0.78, 1.95, 3);
-const enemyTelegraphGeom = new THREE.TorusGeometry(2.18, 0.055, 3, 3);
-
 function makePatternTexture(kind, a = 0, b = 0) {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 128;
   const ctx = canvas.getContext('2d');
@@ -248,6 +252,29 @@ function makePatternTexture(kind, a = 0, b = 0) {
   const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   return tex;
 }
+const terrainTexture = makePatternTexture('terrain', 17, 29); terrainTexture.repeat.set(3, 3);
+const propTexture = makePatternTexture('prop', 31, 47);
+const enemyTexture = makePatternTexture('enemy', 53, 71);
+const noteTexture = makePatternTexture('note', 83, 97);
+
+const terrainMeshMaterial = new THREE.MeshBasicMaterial({ color: 0x6ee7b7, map: terrainTexture, transparent: true, opacity: isMobile ? 0.92 : 0.78, side: THREE.DoubleSide, wireframe: false });
+const terrainWireMaterial = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: isMobile ? 0.22 : 0.13, wireframe: true });
+const propMaterials = [0x6b3f2a, 0x7c5c36, 0x1f6f78, 0x5b6e35].map(c => new THREE.MeshBasicMaterial({ color: c, map: propTexture }));
+const bridgeDeckMaterial = new THREE.MeshBasicMaterial({ color: 0x48f3ff, transparent: true, opacity: isMobile ? 0.34 : 0.26, depthWrite: false });
+const landmarkMaterials = [0x67e8f9, 0xf0abfc, 0xfbbf24, 0x34d399].map(c => new THREE.MeshBasicMaterial({ color: c, map: propTexture, transparent: true, opacity: 0.88 }));
+const enemyBodyMaterial = new THREE.MeshBasicMaterial({ color: 0x7f1dff, map: enemyTexture });
+const enemyCoreMaterial = new THREE.MeshBasicMaterial({ color: 0xff2d95, map: enemyTexture });
+const enemyWingMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, map: enemyTexture, transparent: true, opacity: 0.86 });
+const enemyTelegraphMaterial = new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.58, depthWrite: false });
+const noteMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, map: noteTexture, transparent: true, opacity: 0.95 });
+const noteGlowMaterial = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.42, depthWrite: false });
+const enemyPrismGeom = new THREE.OctahedronGeometry(1.25, 0);
+const enemyCoreGeom = new THREE.OctahedronGeometry(0.58, 0);
+const enemyWingGeom = new THREE.ConeGeometry(0.78, 1.95, 3);
+const enemyTelegraphGeom = new THREE.TorusGeometry(2.18, 0.055, 3, 3);
+const noteStemGeom = new THREE.BoxGeometry(0.16, 1.35, 0.16);
+const noteHeadGeom = new THREE.OctahedronGeometry(0.42, 0);
+const noteRingGeom = new THREE.TorusGeometry(0.78, 0.035, 4, 16);
 function makeFlashTexture() {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
   const ctx = canvas.getContext('2d');
@@ -260,9 +287,6 @@ function makeFlashTexture() {
   const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-const terrainTexture = makePatternTexture('terrain', 17, 29); terrainTexture.repeat.set(3, 3);
-const propTexture = makePatternTexture('prop', 31, 47);
-const enemyTexture = makePatternTexture('enemy', 53, 71);
 const weaponGroup = new THREE.Group();
 const weaponGripMat = new THREE.MeshBasicMaterial({ color: 0x102033, depthTest: false, depthWrite: false });
 const weaponBarrelMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, depthTest: false, depthWrite: false });
@@ -462,7 +486,7 @@ function updateChunks() {
   }
 }
 
-const player = { pos: new THREE.Vector3(0, terrainHeight(0,0) + 3.2, 0), vel: new THREE.Vector3(), yaw: 0, pitch: isMobile ? 0.52 : 0.36, health: 100, score: 0, contactCooldown: 0 };
+const player = { pos: new THREE.Vector3(0, terrainHeight(0,0) + 3.2, 0), vel: new THREE.Vector3(), yaw: 0, pitch: isMobile ? 0.52 : 0.36, health: 100, score: 0, notes: 0, frequency: 1, contactCooldown: 0 };
 const keys = new Set();
 document.addEventListener('keydown', e => keys.add(e.code));
 document.addEventListener('keyup', e => keys.delete(e.code));
@@ -533,6 +557,7 @@ const bulletGeom = new THREE.SphereGeometry(0.10, isMobile ? 5 : 6, isMobile ? 3
 const bulletMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
 const bullets = [];
 const pulses = [];
+const notePickups = [];
 let lastFire = -999;
 function fire() {
   if (dead) return;
@@ -568,6 +593,34 @@ function spawnPulse(center, hex, n) {
   }
   const pts = makePoints(pos,col,size,opa,glowMaterial); scene.add(pts);
   pulses.push({ points: pts, life: 0.22 });
+}
+function spawnShatteredNote(center) {
+  const group = new THREE.Group(); group.name = 'shattered-note-pickup';
+  const stem = new THREE.Mesh(noteStemGeom, noteMaterial); stem.name = 'shattered-note-stem'; stem.position.y = 0.15; stem.rotation.z = -0.22;
+  const head = new THREE.Mesh(noteHeadGeom, noteMaterial); head.name = 'shattered-note-head'; head.position.set(0.34, -0.50, 0); head.scale.set(1.25, 0.78, 1.0);
+  const flag = new THREE.Mesh(noteHeadGeom, noteMaterial); flag.name = 'shattered-note-flag'; flag.position.set(-0.22, 0.78, 0); flag.scale.set(0.72, 0.42, 0.72);
+  const ring = new THREE.Mesh(noteRingGeom, noteGlowMaterial); ring.name = 'shattered-note-resonance-ring'; ring.rotation.x = Math.PI * 0.5;
+  group.add(stem, head, flag, ring);
+  group.position.copy(center).add(new THREE.Vector3(0, 1.35, 0)); scene.add(group);
+  notePickups.push({ object: group, ring, baseY: group.position.y, pos: group.position.clone(), phase: Math.random() * Math.PI * 2, life: 18 });
+}
+function collectShatteredNote(n) {
+  scene.remove(n.object); notePickups.splice(notePickups.indexOf(n), 1);
+  player.notes += 1; player.frequency = 1 + Math.floor(player.notes / 5);
+  player.score += 35; bestScore = Math.max(bestScore, player.score);
+  const hue = player.frequency % 2 ? 0x67e8f9 : 0xf0abfc;
+  bulletMat.color.setHex(hue); weaponBarrelMat.color.setHex(hue); spawnPulse(n.pos, 0xfbbf24, 42); beep('kill');
+  if (player.notes <= 5 || player.notes % 5 === 0) showMemorySubtitle(memoryLines[memoryIndex++ % memoryLines.length]);
+}
+function updateShatteredNotes(dt, now) {
+  for (let i=notePickups.length-1; i>=0; i--) {
+    const n = notePickups[i]; n.life -= dt;
+    n.object.position.y = n.baseY + Math.sin(now * 0.003 + n.phase) * 0.34;
+    n.object.rotation.y += dt * 1.9; n.ring.rotation.z -= dt * 2.6;
+    const d = n.object.position.distanceTo(player.pos);
+    if (d < 3.0) { collectShatteredNote(n); continue; }
+    if (n.life <= 0) { scene.remove(n.object); notePickups.splice(i, 1); }
+  }
 }
 
 const enemies = [];
@@ -632,7 +685,7 @@ function spawnEnemies() {
 }
 function killEnemy(e) {
   const idx = enemies.indexOf(e); if (idx >= 0) enemies.splice(idx, 1);
-  removeEnemy(e); player.score += 100; bestScore = Math.max(bestScore, player.score); beep('kill'); spawnPulse(e.pos, 0x67e8f9, 58);
+  const dropPos = e.pos.clone(); removeEnemy(e); player.score += 100; bestScore = Math.max(bestScore, player.score); beep('kill'); spawnPulse(dropPos, 0x67e8f9, 58); spawnShatteredNote(dropPos);
 }
 
 
@@ -759,6 +812,11 @@ function updateRadar() {
     const rx = THREE.MathUtils.clamp(dx / 90, -1, 1) * 38, rz = THREE.MathUtils.clamp(dz / 90, -1, 1) * 38;
     ctx.fillStyle = e.tutorial ? '#fbbf24' : '#fb7185'; ctx.beginPath(); ctx.arc(cx+rx, cy+rz, e.tutorial ? 4 : 3, 0, Math.PI*2); ctx.fill();
   }
+  for (const n of notePickups) {
+    const dx = n.object.position.x - player.pos.x, dz = n.object.position.z - player.pos.z;
+    const rx = THREE.MathUtils.clamp(dx / 90, -1, 1) * 38, rz = THREE.MathUtils.clamp(dz / 90, -1, 1) * 38;
+    ctx.fillStyle = '#fbbf24'; ctx.fillRect(cx+rx-2, cy+rz-2, 4, 4);
+  }
 }
 
 let last = performance.now(), fpsFrames = 0, fpsLast = last, fpsValue = 0, perfAdjustLast = last;
@@ -772,14 +830,14 @@ function applyRenderScale(nextScale) {
 function frame(now) {
   const dt = Math.min(0.033, (now-last)/1000); last = now;
   if (dead) { deathTimer -= dt; updatePulses(dt); if (deathTimer <= 0) respawn(); }
-  else { if (isMobile && touch.fire) fire(); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
+  else { if (isMobile && touch.fire) fire(); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateShatteredNotes(dt, now); updateMemorySubtitle(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
   fpsFrames++; if (now - fpsLast > 500) { fpsValue = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now; }
   if (isMobile && now - perfAdjustLast > 3000 && fpsValue > 0) {
     perfAdjustLast = now;
     if (fpsValue < 40) applyRenderScale(renderScale - 0.05);
     else if (fpsValue > 52) applyRenderScale(renderScale + 0.03);
   }
-  updateWorldVfx(now); updateEnemyMarkers(); updateRadar(); hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
+  updateWorldVfx(now); updateEnemyMarkers(); updateRadar(); hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.notes.textContent = `${player.notes} / ${'IVXLCDM'[Math.min(player.frequency - 1, 6)] || player.frequency}`; hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 function resizeGame() {
