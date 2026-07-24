@@ -14,9 +14,11 @@ A no-build browser prototype generated with DeepSeek V4 Flash running on the DGX
 - Android Chrome render scale is capped at 0.85x and exposed in the HUD as `fps / scale` for quick field debugging.
 - Mobile adaptive render scale lowers resolution toward 0.65x if FPS drops under 35, then cautiously recovers when FPS is healthy.
 - Android viewport hardening: visualViewport/orientation/pageshow resize handling keeps touch hit areas and FOV aligned after rotation or browser toolbar changes.
-- Splat-pulse rifle: click/tap to fire, ray damage, glowing impact pulses.
+- Splat-pulse rifle: click/tap/hold to fire, ray damage, glowing impact pulses.
 - Procedural enemies built from gaussian splat blobs that chase the player.
-- HUD for health, score, chunk count, splat count, and enemy count.
+- Procedural WebAudio firing, damage, and kill sounds unlocked by first touch/click.
+- Death overlay with timed respawn and local high-score persistence.
+- HUD for health, score, best score, chunk count, splat count, enemy count, FPS, and render scale.
 
 ## Run
 

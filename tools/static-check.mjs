@@ -11,7 +11,12 @@ const checks = [
   ['mobile hold-to-fire cooldown', /touch\.fire = true/.test(html) && /if \(isMobile && touch\.fire\) fire\(\)/.test(html) && /let lastFire = -999/.test(html)],
   ['visible terrain mesh fallback', /makeTerrainMesh\(cx, cz\)/.test(html) && /terrainMeshMaterial/.test(html)],
   ['mobile skips terrain wire overlay', /if \(!isMobile\) group\.add\(new THREE\.Mesh\(geom\.clone\(\), terrainWireMaterial\)\)/.test(html)],
-  ['enemy weapon loop', /function fire\(\)/.test(html) && /function spawnEnemies\(\)/.test(html)]
+  ['enemy weapon loop', /function fire\(\)/.test(html) && /function spawnEnemies\(\)/.test(html)],
+  ['gameplay death high score', /id="deathOverlay"/.test(html) && /gss_best/.test(html) && /function showDeath\(\)/.test(html)],
+  ['procedural audio', /function unlockAudio\(\)/.test(html) && /AudioContext/.test(html) && /function beep\(type\)/.test(html)],
+  ['pulse lifetime cleanup', /const pulses = \[\]/.test(html) && /function updatePulses\(dt\)/.test(html) && !/setTimeout\(\(\)=>\{scene\.remove\(pts\)/.test(html)],
+  ['shared bullet geometry', /const bulletGeom = new THREE\.SphereGeometry/.test(html) && /new THREE\.Mesh\(bulletGeom, bulletMat\)/.test(html) && !/b\.mesh\.geometry\.dispose/.test(html)],
+  ['touch movement smoothing', /const smoothMove = \{ x: 0, y: 0 \}/.test(html) && /smoothMove\.x \+=/.test(html)]
 ];
 const failed = checks.filter(([, ok]) => !ok);
 for (const [name, ok] of checks) console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`);
