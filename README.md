@@ -14,7 +14,8 @@ A no-build browser prototype generated with DeepSeek V4 Flash running on the DGX
 - Mobile terrain path skips the decorative wireframe overlay to save one draw call per streamed chunk while keeping the solid cyan terrain visible.
 - Mobile starts with beacon trails across the full initial streamed chunk radius so the generated world reads immediately on Android Chrome.
 - Three.js is vendored locally in `vendor/three.module.js`; Android Chrome no longer depends on importmaps/CDN loading.
-- Game-like scene layer: gradient sky dome, sun, radar, visible props/cover, enemy silhouettes, health markers, and a guaranteed tutorial enemy in front of the player.
+- Game-like scene layer: procedural cloud/star skybox with sun/moon, radar, textured terrain/props, visible cover, enemy silhouettes, health markers, and a guaranteed tutorial enemy in front of the player.
+- Physics/collision pass: player cylinder collision against props/cover and enemy bodies, with contact knockback/damage cooldown.
 - Mobile adaptive render scale starts at a conservative 0.75x, lowers resolution toward 0.65x if FPS drops under 40, then cautiously recovers when FPS is healthy.
 - Android viewport hardening: visualViewport/orientation/pageshow resize handling keeps touch hit areas and FOV aligned after rotation or browser toolbar changes.
 - Touch-look dead zone filters Android thumb jitter so aiming stays steadier without changing desktop mouse feel.

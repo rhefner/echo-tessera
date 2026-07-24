@@ -51,6 +51,8 @@ The player does not “kill” enemies. They **detune** hostile harmonics and re
 ## Current implementation status
 
 Implemented now:
+- Procedural textures for terrain, props, enemies, and muzzle-flash VFX.
+- Procedural cloud/star skybox with sun and moon.
 - Mobile-safe local Three.js module.
 - Gradient sky dome + sun.
 - Solid terrain fallback with gaussian splat layer.

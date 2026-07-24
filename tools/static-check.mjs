@@ -35,7 +35,11 @@ const checks = [
   ['radar does not inherit fullscreen renderer canvas CSS', /body > canvas:not\(#radar\)/.test(html) && /#radar \{[^}]*width: 92px !important;[^}]*height: 92px !important;/.test(html) && /@media \(pointer: coarse\) \{ #radar \{ width: 76px !important; height: 76px !important;/.test(html)],
   ['echo tessera title and bridge hint', /<title>Echo Tessera<\/title>/.test(html) && /<b>ECHO TESSERA<\/b>/.test(html) && /follow cyan resonance bridges/.test(html)],
   ['resonance bridges visual path', /function makeResonanceBridge\(cx, cz, axis, seed\)/.test(html) && /bridgeDeckMaterial/.test(html) && /resonance-bridge-/.test(html) && /group\.add\(makeResonanceBridge\(cx, cz, 'x', seed\), makeResonanceBridge\(cx, cz, 'z', seed \+ 17\)\)/.test(html)],
-  ['fractured obelisk landmarks', /function addShardLandmark\(group, cx, cz, seed\)/.test(html) && /fractured-obelisk-landmark/.test(html) && /landmarkMaterials/.test(html)]
+  ['fractured obelisk landmarks', /function addShardLandmark\(group, cx, cz, seed\)/.test(html) && /fractured-obelisk-landmark/.test(html) && /landmarkMaterials/.test(html)],
+  ['procedural textures for terrain props enemies', /function makePatternTexture\(kind, a = 0, b = 0\)/.test(html) && /const terrainTexture = makePatternTexture\('terrain'/.test(html) && /map: terrainTexture/.test(html) && /map: propTexture/.test(html) && /map: enemyTexture/.test(html)],
+  ['procedural skybox with clouds and moon', /function makeSkyboxTexture\(\)/.test(html) && /ctx\.ellipse/.test(html) && /new THREE\.SphereGeometry\(520, 32, 16\)/.test(html) && /const moon = new THREE\.Mesh/.test(html)],
+  ['chunk collider registration and disposal', /const colliders = \[\]/.test(html) && /chunkColliders\.push\(collider\); colliders\.push\(collider\);/.test(html) && /for \(const c of chunk\.colliders \|\| \[\]\)/.test(html)],
+  ['player physics and cylinder collision', /const PLAYER_RADIUS = 1\.0, PLAYER_HEIGHT = 2\.4;/.test(html) && /function resolveCylinderCollision\(pos, collider/.test(html) && /function resolveWorldCollision\(pos\)/.test(html) && /player\.contactCooldown/.test(html)]
 ];
 const failed = checks.filter(([, ok]) => !ok);
 for (const [name, ok] of checks) console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`);
