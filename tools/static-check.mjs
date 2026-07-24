@@ -27,7 +27,10 @@ const checks = [
   ['chunk props and cover', /const propMaterials/.test(html) && /propCount = isMobile \? 3 : 6/.test(html) && /ConeGeometry/.test(html)],
   ['visible enemy silhouettes', /CapsuleGeometry/.test(html) && /enemyMarker/.test(html) && /healthFill/.test(html)],
   ['tutorial enemy spawn', /function spawnTutorialEnemy\(\)/.test(html) && /spawnTutorialEnemy\(\)/.test(html) && /tutorial: true/.test(html)],
-  ['radar overlay', /id="radar"/.test(html) && /function updateRadar\(\)/.test(html) && /hud\.radar/.test(html)]
+  ['radar overlay', /id="radar"/.test(html) && /function updateRadar\(\)/.test(html) && /hud\.radar/.test(html)],
+  ['camera weapon viewmodel', /const weaponGroup = new THREE\.Group\(\)/.test(html) && /camera\.add\(weaponGroup\); scene\.add\(camera\)/.test(html) && /weaponBarrel/.test(html) && /depthTest: false, depthWrite: false/.test(html)],
+  ['muzzle flash vfx', /function makeFlashTexture\(\)/.test(html) && /const muzzleFlash = new THREE\.Sprite/.test(html) && /function triggerMuzzleFlash\(\)/.test(html)],
+  ['muzzle flash mobile scale budget', /const s = isMobile \? 0\.46 : 0\.56/.test(html) && /muzzleFlashLife = 0\.075/.test(html)]
 ];
 const failed = checks.filter(([, ok]) => !ok);
 for (const [name, ok] of checks) console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`);

@@ -213,6 +213,53 @@ const terrainWireMaterial = new THREE.MeshBasicMaterial({ color: 0x67e8f9, trans
 const propMaterials = [0x6b3f2a, 0x7c5c36, 0x1f6f78, 0x5b6e35].map(c => new THREE.MeshBasicMaterial({ color: c }));
 const enemyBodyMaterial = new THREE.MeshBasicMaterial({ color: 0x7f1dff });
 const enemyCoreMaterial = new THREE.MeshBasicMaterial({ color: 0xff2d95 });
+
+function makeFlashTexture() {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+  g.addColorStop(0.00, 'rgba(255,255,255,1)');
+  g.addColorStop(0.26, 'rgba(103,232,249,.95)');
+  g.addColorStop(0.58, 'rgba(240,171,252,.42)');
+  g.addColorStop(1.00, 'rgba(240,171,252,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const weaponGroup = new THREE.Group();
+const weaponGripMat = new THREE.MeshBasicMaterial({ color: 0x102033, depthTest: false, depthWrite: false });
+const weaponBarrelMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, depthTest: false, depthWrite: false });
+const weaponCoreMat = new THREE.MeshBasicMaterial({ color: 0xf0abfc, depthTest: false, depthWrite: false });
+const weaponGrip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.28, 0.52), weaponGripMat);
+const weaponBarrel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.72), weaponBarrelMat);
+const weaponCore = new THREE.Mesh(new THREE.SphereGeometry(0.115, isMobile ? 8 : 12, isMobile ? 6 : 8), weaponCoreMat);
+weaponGrip.position.set(0.30, -0.25, -0.56); weaponGrip.rotation.z = -0.22;
+weaponBarrel.position.set(0.25, -0.16, -0.90); weaponCore.position.set(0.25, -0.15, -0.52);
+const muzzleFlash = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeFlashTexture(), transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+muzzleFlash.position.set(0.25, -0.15, -1.30); muzzleFlash.scale.set(0.01, 0.01, 0.01); muzzleFlash.visible = false;
+weaponGroup.add(weaponGrip, weaponBarrel, weaponCore, muzzleFlash);
+weaponGroup.position.set(0.12, -0.06, 0); camera.add(weaponGroup); scene.add(camera);
+let muzzleFlashLife = 0, weaponKick = 0;
+function triggerMuzzleFlash() {
+  muzzleFlashLife = 0.075; weaponKick = 1;
+  muzzleFlash.visible = true;
+  muzzleFlash.material.opacity = 0.95;
+  const s = isMobile ? 0.46 : 0.56;
+  muzzleFlash.scale.set(s, s, s);
+}
+function updateWeapon(dt) {
+  weaponKick = THREE.MathUtils.damp(weaponKick, 0, 18, dt);
+  weaponGroup.position.set(0.12 + Math.sin(performance.now() * 0.005) * 0.006, -0.06 - weaponKick * 0.035, weaponKick * 0.12);
+  weaponGroup.rotation.z = -weaponKick * 0.05;
+  if (muzzleFlashLife > 0) {
+    muzzleFlashLife -= dt;
+    const t = Math.max(0, muzzleFlashLife / 0.075);
+    muzzleFlash.material.opacity = t * 0.95;
+    const s = (isMobile ? 0.46 : 0.56) * (0.65 + (1 - t) * 0.9);
+    muzzleFlash.scale.set(s, s, s);
+    if (muzzleFlashLife <= 0) muzzleFlash.visible = false;
+  }
+}
 function makeTerrainMesh(cx, cz) {
   // DeepSeek mobile pass: keep the solid terrain fallback, but cut Android/coarse-pointer
   // terrain mesh density. Splats carry the visual detail; fewer mesh triangles stabilize FPS.
@@ -403,6 +450,7 @@ function fire() {
   const origin = player.pos.clone().add(new THREE.Vector3(0, 0.55, 0));
   const mesh = new THREE.Mesh(bulletGeom, bulletMat); mesh.position.copy(origin); scene.add(mesh);
   bullets.push({ mesh, dir, life: 1.15, hit: false });
+  triggerMuzzleFlash();
   beep('fire'); rayDamage(origin, dir);
 }
 function rayDamage(origin, dir) {
@@ -566,7 +614,7 @@ function applyRenderScale(nextScale) {
 function frame(now) {
   const dt = Math.min(0.033, (now-last)/1000); last = now;
   if (dead) { deathTimer -= dt; updatePulses(dt); if (deathTimer <= 0) respawn(); }
-  else { if (isMobile && touch.fire) fire(); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); if (player.health <= 0) showDeath(); }
+  else { if (isMobile && touch.fire) fire(); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
   fpsFrames++; if (now - fpsLast > 500) { fpsValue = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now; }
   if (isMobile && now - perfAdjustLast > 3000 && fpsValue > 0) {
     perfAdjustLast = now;
