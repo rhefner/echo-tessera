@@ -52,6 +52,7 @@
     <div class="row"><span>chunks / splats</span><span id="chunks">0 / 0</span></div>
     <div class="row"><span>enemies</span><span id="enemies">0</span></div>
     <div class="row"><span>fps / scale</span><span id="perf">-- / --</span></div>
+    <div class="row"><span>webgl</span><span id="webgl">boot</span></div>
   </div>
   <div id="crosshair"></div>
   <div id="damage"></div>
@@ -69,11 +70,8 @@
     <button id="jumpBtn" class="touchBtn">JUMP</button>
   </div>
 
-<script type="importmap">
-{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
-</script>
 <script type="module">
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 850);
@@ -82,7 +80,14 @@ const MOBILE_RENDER_SCALE = 0.85;
 const MOBILE_MIN_RENDER_SCALE = 0.65;
 let renderScale = isMobile ? MOBILE_RENDER_SCALE : Math.min(devicePixelRatio || 1, 1.6);
 scene.fog = new THREE.FogExp2(0x06101f, isMobile ? 0.0045 : 0.010);
-const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+const rendererOpts = isMobile ? { antialias: false, alpha: false, stencil: false, depth: true } : { antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false, depth: true };
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer(rendererOpts);
+} catch (err) {
+  document.body.insertAdjacentHTML('beforeend', `<pre style="position:fixed;inset:12px;z-index:9999;color:#fecaca;background:#111827;padding:12px;white-space:pre-wrap">WEBGL INIT FAILED\n${String(err && err.message || err)}</pre>`);
+  throw err;
+}
 renderer.setPixelRatio(renderScale);
 renderer.setSize(innerWidth, innerHeight);
 renderer.setClearColor(0x030712);
@@ -91,13 +96,17 @@ document.body.appendChild(renderer.domElement);
 const hud = {
   health: document.getElementById('health'), score: document.getElementById('score'), best: document.getElementById('best'),
   chunks: document.getElementById('chunks'), enemies: document.getElementById('enemies'),
-  perf: document.getElementById('perf'),
+  perf: document.getElementById('perf'), webgl: document.getElementById('webgl'),
   lock: document.getElementById('lock'), damage: document.getElementById('damage'),
   moveNub: document.getElementById('moveNub'), lookNub: document.getElementById('lookNub'),
   fireBtn: document.getElementById('fireBtn'), jumpBtn: document.getElementById('jumpBtn'),
   deathOverlay: document.getElementById('deathOverlay'), finalScore: document.getElementById('finalScore'),
   bestScore: document.getElementById('bestScore'), restartBtn: document.getElementById('restartBtn')
 };
+const gl = renderer.getContext();
+hud.webgl.textContent = gl && !gl.isContextLost() ? `${gl.getParameter(gl.VERSION).replace(/^WebGL\s*/, '')}` : 'FAILED';
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); hud.webgl.textContent = 'LOST'; });
+renderer.domElement.addEventListener('webglcontextrestored', () => { hud.webgl.textContent = 'RESTORED'; resizeGame(); });
 
 let bestScore = Number(localStorage.getItem('gss_best') || 0);
 let dead = false, deathTimer = 0;
@@ -170,6 +179,8 @@ function makeSplatMaterial({ additive = false } = {}) {
 }
 const terrainMaterial = makeSplatMaterial();
 const glowMaterial = makeSplatMaterial({ additive: true });
+terrainMaterial.addEventListener?.('error', e => { console.warn('terrain shader error', e); hud.webgl.textContent = 'SHADER ERR'; });
+glowMaterial.addEventListener?.('error', e => { console.warn('glow shader error', e); hud.webgl.textContent = 'SHADER ERR'; });
 
 function hash32(a, b, c = 0) {
   let x = (a * 374761393 + b * 668265263 + c * 2147483647) | 0;
@@ -484,7 +495,15 @@ function resizeGame() {
 }
 addEventListener('resize', resizeGame); addEventListener('orientationchange', resizeGame); addEventListener('pageshow', resizeGame); if (visualViewport) visualViewport.addEventListener('resize', resizeGame);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); resizeGame(); } });
-resizeGame(); updateChunks(); spawnEnemies(); requestAnimationFrame(frame);
+resizeGame(); updateChunks(); spawnEnemies();
+try {
+  renderer.compile(scene, camera);
+  hud.webgl.textContent = `${hud.webgl.textContent} ok`;
+} catch (err) {
+  console.error('WebGL compile failed', err);
+  hud.webgl.textContent = 'COMPILE FAIL';
+}
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>

@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const checks = [
   ['module script exists', /<script type="module">[\s\S]*<\/script>/.test(html)],
+  ['local three module no importmap', /import \* as THREE from '\.\/vendor\/three\.module\.js'/.test(html) && !/type="importmap"/.test(html)],
+  ['mobile-safe renderer options', /const rendererOpts = isMobile \? \{ antialias: false, alpha: false, stencil: false, depth: true \}/.test(html) && /powerPreference: 'high-performance'/.test(html)],
+  ['webgl diagnostics HUD', /id="webgl"/.test(html) && /webglcontextlost/.test(html) && /renderer\.compile\(scene, camera\)/.test(html)],
   ['mobile render scale cap', /const MOBILE_RENDER_SCALE = 0\.85;/.test(html) && /renderer\.setPixelRatio\(renderScale\)/.test(html)],
   ['mobile adaptive render scale', /const MOBILE_MIN_RENDER_SCALE = 0\.65;/.test(html) && /function applyRenderScale\(nextScale\)/.test(html) && /fpsValue < 35/.test(html)],
   ['fps scale HUD', /id="perf"/.test(html) && /fps \/ scale/.test(html) && /hud\.perf\.textContent/.test(html)],
