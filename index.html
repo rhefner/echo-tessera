@@ -162,6 +162,7 @@ function respawn() {
   dead = false; deathTimer = 0; hud.deathOverlay.style.display = 'none';
   player.health = 100; player.pos.set(0, terrainHeight(0,0)+3.2, 0); player.vel.set(0,0,0);
   player.pitch = isMobile ? 0.52 : 0.36; player.score = Math.max(0, player.score - 250);
+  clearSpawnCampers();
   spawnPulse(player.pos, 0x67e8f9, 70);
 }
 const memoryLines = [
@@ -858,18 +859,31 @@ function spawnTutorialEnemy() {
   if (tutorialEnemySpawned) return;
   tutorialEnemySpawned = true;
   const { fwd: dir } = getLookMoveAxes();
-  const p = player.pos.clone().addScaledVector(dir, 22);
-  enemies.push(makeEnemy(p.x, p.z, { hp: 160, speed: 3.2, tutorial: true }));
+  const p = player.pos.clone().addScaledVector(dir, 42);
+  enemies.push(makeEnemy(p.x, p.z, { hp: 160, speed: 2.6, tutorial: true }));
 }
 function spawnEnemies() {
   while (enemies.length < MAX_ENEMIES) {
-    const a = Math.random()*Math.PI*2, d = (isMobile ? 24 : 35) + Math.random()*(isMobile ? 46 : 80);
+    const a = Math.random()*Math.PI*2, d = (isMobile ? 58 : 72) + Math.random()*(isMobile ? 74 : 118);
     enemies.push(makeEnemy(player.pos.x + Math.cos(a)*d, player.pos.z + Math.sin(a)*d));
   }
 }
-function killEnemy(e) {
+function detonateEnemy(e, award = false) {
   const idx = enemies.indexOf(e); if (idx >= 0) enemies.splice(idx, 1);
-  const dropPos = e.pos.clone(); removeEnemy(e); player.score += 100; bestScore = Math.max(bestScore, player.score); beep('kill'); spawnPulse(dropPos, 0x67e8f9, 58); spawnShatteredNote(dropPos);
+  const dropPos = e.pos.clone();
+  removeEnemy(e);
+  if (award) { player.score += 100; bestScore = Math.max(bestScore, player.score); spawnShatteredNote(dropPos); }
+  spawnPulse(dropPos, award ? 0x67e8f9 : 0xf0abfc, award ? 58 : 48);
+  beep(award ? 'kill' : 'damage');
+}
+function clearSpawnCampers() {
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    if (e.pos.distanceTo(player.pos) < 46) detonateEnemy(e, false);
+  }
+}
+function killEnemy(e) {
+  detonateEnemy(e, true);
 }
 
 
@@ -927,8 +941,7 @@ function resolveWorldCollision(pos) {
   for (const e of enemies) {
     tmpEnemyCollider.x = e.pos.x; tmpEnemyCollider.z = e.pos.z; tmpEnemyCollider.y0 = e.pos.y - 1.5; tmpEnemyCollider.y1 = e.pos.y + 2.8; tmpEnemyCollider.radius = e.radius * 0.34;
     if (resolveCylinderCollision(pos, tmpEnemyCollider, PLAYER_RADIUS)) {
-      player.contactCooldown -= 0.016;
-      if (player.contactCooldown <= 0) { player.contactCooldown = 0.42; player.health = Math.max(0, player.health - 8); flashDamageOverlay(); beep('damage'); spawnPulse(player.pos, 0xff4444, 26); }
+      detonateEnemy(e, false);
     }
   }
   return pos;
@@ -977,7 +990,7 @@ function updateEnemies(dt) {
       e.telegraph.scale.setScalar(s);
       e.telegraph.rotation.z += dt * (3.2 + charge * 5.0);
     }
-    if (dist < 3.2) { player.health = Math.max(0, player.health - 26*dt); flashDamageOverlay(); e.damageTick = (e.damageTick || 0) - dt; if (e.damageTick <= 0) { e.damageTick = 0.35; beep('damage'); } }
+    if (dist < 3.2) { detonateEnemy(e, false); continue; }
     if (dist > 190) { const idx = enemies.indexOf(e); if (idx >= 0) enemies.splice(idx, 1); removeEnemy(e); }
   }
 }

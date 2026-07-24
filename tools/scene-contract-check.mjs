@@ -14,8 +14,8 @@ function functionChunk(name) {
 
 assert('sky created before render loop', /makeSky\(\);[\s\S]*const starPos/.test(html));
 assert('tutorial enemy spawned after chunks/enemies init', /resizeGame\(\); updateChunks\(\); spawnEnemies\(\); spawnTutorialEnemy\(\);/.test(html));
-assert('tutorial enemy starts in front at 22 units', /addScaledVector\(dir, 22\)/.test(html));
-assert('mobile enemy range close enough', /d = \(isMobile \? 24 : 35\) \+ Math\.random\(\)\*\(isMobile \? 46 : 80\)/.test(html));
+assert('tutorial enemy starts farther out in front', /addScaledVector\(dir, 42\)/.test(html));
+assert('ambient enemies spawn farther away', /d = \(isMobile \? 58 : 72\) \+ Math\.random\(\)\*\(isMobile \? 74 : 118\)/.test(html));
 assert('markers update after camera matrix refresh', /camera\.updateMatrixWorld\(\);[\s\S]*\.project\(camera\)/.test(html));
 assert('enemy cull does not award score', /if \(dist > 190\) \{ const idx = enemies\.indexOf\(e\); if \(idx >= 0\) enemies\.splice\(idx, 1\); removeEnemy\(e\); \}/.test(html));
 assert('enemy shared geometry is not disposed on removal', /function removeEnemy\(e\) \{[\s\S]*!o\.geometry\.userData\.sharedGeometry[\s\S]*o\.geometry\.dispose\(\)/.test(html));
@@ -30,16 +30,17 @@ assert('bridge pulse uses shared material not per-frame geometry', /function upd
 assert('landmark geometry stays mobile low-poly', /const sharedLandmarkGeom = new THREE\.ConeGeometry\(1, 1, 4\);/.test(html) && /obelisk\.scale\.set\(1\.05, h, 1\.05\)/.test(html) && /for \(let i = 0; i < 16; i\+\+\)/.test(html));
 assert('stained glass island beacons are shared low-poly landmarks', /const shardBeaconGeom = new THREE\.OctahedronGeometry\(1, 0\);/.test(html) && /const shardBeaconRingGeom = new THREE\.TorusGeometry\(1, 0\.045, 4, 12\);/.test(html) && /stained-glass-island-beacon/.test(html) && /stained-glass-beacon-crown/.test(html));
 assert('humming prism enemy uses shared low-poly geometries', /const enemyPrismGeom = new THREE\.OctahedronGeometry\(1\.25, 0\);/.test(html) && /const enemyCoreGeom = new THREE\.OctahedronGeometry\(0\.58, 0\);/.test(html) && /const enemyWingGeom = new THREE\.ConeGeometry\(0\.78, 1\.95, 3\);/.test(html) && /new THREE\.Mesh\(enemyPrismGeom, enemyBodyMaterial\)/.test(html));
-assert('enemy telegraph is proximity-driven and non-damaging before contact', /const charge = THREE\.MathUtils\.clamp\(1 - \(dist - 3\.2\) \/ 8\.0, 0, 1\);/.test(html) && /e\.telegraph\.visible = charge > 0\.02;/.test(html) && /if \(dist < 3\.2\) \{ player\.health/.test(html));
+assert('enemy telegraph is proximity-driven and touch detonates enemy', /const charge = THREE\.MathUtils\.clamp\(1 - \(dist - 3\.2\) \/ 8\.0, 0, 1\);/.test(html) && /e\.telegraph\.visible = charge > 0\.02;/.test(html) && /if \(dist < 3\.2\) \{ detonateEnemy\(e, false\); continue; \}/.test(html));
+assert('respawn clears nearby enemies before play resumes', /function clearSpawnCampers\(\)/.test(html) && /e\.pos\.distanceTo\(player\.pos\) < 46/.test(html) && /clearSpawnCampers\(\);\n  spawnPulse\(player\.pos/.test(html));
 assert('procedural texture assets are generated in-memory', /function makePatternTexture\(kind, a = 0, b = 0\)/.test(html) && /new THREE\.CanvasTexture\(canvas\)/.test(html) && /tex\.wrapS = tex\.wrapT = THREE\.RepeatWrapping/.test(html));
 assert('terrain mesh has UVs for procedural texture', /const uvs = \[\];[\s\S]*geom\.setAttribute\('uv', new THREE\.BufferAttribute\(new Float32Array\(uvs\), 2\)\)/.test(html));
 assert('colliders are chunk-local and removed with chunks', /const chunkColliders = \[\];[\s\S]*return \{ object: group, count: pos\.length \/ 3, colliders: chunkColliders, scars: chunkScars \}/.test(html) && /for \(const c of chunk\.colliders \|\| \[\]\) \{ const i = colliders\.indexOf\(c\); if \(i >= 0\) colliders\.splice\(i, 1\); \}/.test(html));
 assert('player collision resolves props and enemies', /function resolveWorldCollision\(pos\) \{[\s\S]*for \(const c of colliders\) resolveCylinderCollision\(pos, c\);[\s\S]*for \(const e of enemies\)/.test(html) && /player\.contactCooldown = Math\.max\(0, player\.contactCooldown - dt\);/.test(html));
 assert('skybox texture has clouds stars sun and moon', /function makeSkyboxTexture\(\)/.test(html) && /ctx\.ellipse/.test(html) && /for \(let i=0;i<180;i\+\+\)/.test(html) && /const moon = new THREE\.Mesh/.test(html));
 assert('FPS movement vectors follow mouse yaw', /function getLookMoveAxes\(\)/.test(html) && /tmpFwd\.set\(-Math\.sin\(player\.yaw\)/.test(html) && /tmpRight\.set\(Math\.cos\(player\.yaw\)/.test(html));
-assert('tutorial enemy spawns along look-forward axis', /const \{ fwd: dir \} = getLookMoveAxes\(\);[\s\S]*addScaledVector\(dir, 22\)/.test(html));
+assert('tutorial enemy spawns along look-forward axis', /const \{ fwd: dir \} = getLookMoveAxes\(\);[\s\S]*addScaledVector\(dir, 42\)/.test(html));
 assert('shattered notes use shared low-poly geometry and expire', /const noteStemGeom = new THREE\.BoxGeometry\(0\.16, 1\.35, 0\.16\);/.test(html) && /const noteHeadGeom = new THREE\.OctahedronGeometry\(0\.42, 0\);/.test(html) && /const noteRingGeom = new THREE\.TorusGeometry\(0\.78, 0\.035, 4, 16\);/.test(html) && /life: 18/.test(html) && /if \(n\.life <= 0\)/.test(html));
-assert('enemy detune drops note before object removal can mutate position', /const dropPos = e\.pos\.clone\(\); removeEnemy\(e\);[\s\S]*spawnShatteredNote\(dropPos\)/.test(html));
+assert('enemy detune drops note before object removal can mutate position', /function detonateEnemy\(e, award = false\) \{[\s\S]*const dropPos = e\.pos\.clone\(\);[\s\S]*removeEnemy\(e\);[\s\S]*if \(award\) \{[\s\S]*spawnShatteredNote\(dropPos\)/.test(html));
 assert('note collection retunes weapon and shows sparse lore', /player\.notes \+= 1; player\.frequency = 1 \+ Math\.floor\(player\.notes \/ 5\);/.test(html) && /bulletMat\.color\.setHex\(hue\); weaponBarrelMat\.color\.setHex\(hue\)/.test(html) && /if \(player\.notes <= 5 \|\| player\.notes % 5 === 0\) showMemorySubtitle/.test(html));
 assert('radar renders note pickups separately from enemies', /for \(const n of notePickups\) \{[\s\S]*ctx\.fillStyle = '#fbbf24'; ctx\.fillRect/.test(html));
 assert('echo scars are chunk-local low-poly story glyphs', /const echoScarRingGeom = new THREE\.RingGeometry\(1\.35, 1\.72, 6\);/.test(html) && /const echoScarSlashGeom = new THREE\.BoxGeometry\(2\.35, 0\.055, 0\.18\);/.test(html) && /const scarCount = isMobile \? 2 : 3;/.test(html) && /chunkScars\.push\(scar\); echoScars\.push\(scar\);/.test(html));
@@ -58,16 +59,16 @@ assert('spawnPulse reuses arrays without vector allocation', /const ax = hash32\
 // Formula sanity checks mirrored from the game for initial visibility expectations.
 function terrainHeight(x, z) { return -4 + Math.sin(x * 0.055) * 4 + Math.cos(z * 0.062) * 3 + Math.sin((x + z) * 0.031) * 2; }
 const player = { x: 0, y: terrainHeight(0, 0) + 3.2, z: 0, yaw: 0, pitch: 0.52 };
-const enemyZ = -22;
+const enemyZ = -42;
 const enemyY = terrainHeight(0, enemyZ) + 2.4;
 const verticalDelta = enemyY - (player.y + 0.65);
-const horizontal = 22;
+const horizontal = 42;
 const angleDown = Math.atan2(-verticalDelta, horizontal);
 function moveAxes(yaw) { return { fwd: { x: -Math.sin(yaw), z: -Math.cos(yaw) }, right: { x: Math.cos(yaw), z: -Math.sin(yaw) } }; }
 const yawRight = -Math.PI / 2;
 const axesRight = moveAxes(yawRight);
 assert('initial terrain below player but visible', terrainHeight(0,0) < player.y, `terrain=${terrainHeight(0,0).toFixed(2)} eye=${player.y.toFixed(2)}`);
-assert('tutorial enemy within mobile close range', horizontal >= 18 && horizontal <= 28, `distance=${horizontal}`);
+assert('tutorial enemy starts outside spawn-kill range', horizontal >= 38 && horizontal <= 48, `distance=${horizontal}`);
 assert('camera pitch aimed near tutorial enemy/ground', Math.abs(angleDown - player.pitch) < 0.35, `needed=${angleDown.toFixed(2)} pitch=${player.pitch}`);
 assert('mouse yaw right makes W move world +X like typical FPS', axesRight.fwd.x > 0.99 && Math.abs(axesRight.fwd.z) < 0.001, `fwd=(${axesRight.fwd.x.toFixed(2)},${axesRight.fwd.z.toFixed(2)})`);
 assert('mouse yaw right makes D strafe world +Z', axesRight.right.z > 0.99 && Math.abs(axesRight.right.x) < 0.001, `right=(${axesRight.right.x.toFixed(2)},${axesRight.right.z.toFixed(2)})`);
