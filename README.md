@@ -7,7 +7,7 @@ A no-build browser prototype generated with DeepSeek V4 Flash running on the DGX
 - Custom WebGL gaussian splat shader using `THREE.Points`, per-splat size, color, opacity, and exponential falloff.
 - Real-time deterministic procedural world generation around the player with chunk streaming and disposal.
 - Desktop FPS controls: pointer lock mouse look, WASD movement, Shift sprint, Space jump.
-- Android/mobile controls: left thumb movement, right thumb look, FIRE and JUMP buttons.
+- Android/mobile controls: left thumb movement, right thumb look, hold-to-fire FIRE button, and JUMP button.
 - Mobile-safe viewport/CSS: no zoom, no scroll/bounce, safe-area handling, dynamic viewport resize.
 - Mobile performance path: lower pixel ratio, chunk radius, terrain splats, spire detail, stars, and enemy count on coarse-pointer/Android devices.
 - Mobile terrain path skips the decorative wireframe overlay to save one draw call per streamed chunk while keeping the solid cyan terrain visible.

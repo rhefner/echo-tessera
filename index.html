@@ -50,7 +50,7 @@
   </div>
   <div id="crosshair"></div>
   <div id="damage"></div>
-  <div id="help">Desktop: click + WASD/mouse · Mobile: left thumb moves, right thumb aims, FIRE/JUMP · solid cyan terrain + splats</div>
+  <div id="help">Desktop: click + WASD/mouse · Mobile: left thumb moves, right thumb aims, hold FIRE, JUMP · solid cyan terrain + splats</div>
   <div id="touchControls" aria-hidden="true">
     <div id="moveStick" class="stick"><div id="moveNub" class="nub"></div></div>
     <div id="lookStick" class="stick"><div id="lookNub" class="nub"></div></div>
@@ -249,7 +249,8 @@ document.addEventListener('mousemove', e => {
 const touch = {
   move: { id: null, x: 0, y: 0 },
   look: { id: null, x: 0, y: 0, lastX: 0, lastY: 0 },
-  jump: false
+  jump: false,
+  fire: false
 };
 function clampStick(v) { return THREE.MathUtils.clamp(v / 56, -1, 1); }
 function setNub(el, x, y) { el.style.transform = `translate(${THREE.MathUtils.clamp(x, -48, 48)}px, ${THREE.MathUtils.clamp(y, -48, 48)}px)`; }
@@ -284,7 +285,9 @@ function bindTouch() {
     e.preventDefault();
     for (const t of e.changedTouches) { if (t.identifier === touch.move.id) resetTouchSide('move'); if (t.identifier === touch.look.id) resetTouchSide('look'); }
   }, opts);
-  hud.fireBtn.addEventListener('touchstart', e => { e.preventDefault(); fire(); }, opts);
+  hud.fireBtn.addEventListener('touchstart', e => { e.preventDefault(); touch.fire = true; fire(); }, opts);
+  hud.fireBtn.addEventListener('touchend', e => { e.preventDefault(); touch.fire = false; }, opts);
+  hud.fireBtn.addEventListener('touchcancel', e => { e.preventDefault(); touch.fire = false; }, opts);
   hud.jumpBtn.addEventListener('touchstart', e => { e.preventDefault(); touch.jump = true; }, opts);
   hud.jumpBtn.addEventListener('touchend', e => { e.preventDefault(); touch.jump = false; }, opts);
   document.addEventListener('touchmove', e => e.preventDefault(), opts);
@@ -293,7 +296,11 @@ if (isMobile) bindTouch();
 
 
 const bullets = [];
+let lastFire = -999;
 function fire() {
+  const now = performance.now();
+  if (now - lastFire < (isMobile ? 155 : 120)) return;
+  lastFire = now;
   const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
   const origin = player.pos.clone().add(new THREE.Vector3(0, 0.55, 0));
   const geom = new THREE.SphereGeometry(0.12, 10, 8);
@@ -387,6 +394,7 @@ function updateBullets(dt) {
 let last = performance.now(), fpsFrames = 0, fpsLast = last, fpsValue = 0;
 function frame(now) {
   const dt = Math.min(0.033, (now-last)/1000); last = now;
+  if (isMobile && touch.fire) fire();
   updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt);
   if (player.health <= 0) { player.health = 100; player.pos.set(0, terrainHeight(0,0)+3, 0); player.score = Math.max(0, player.score - 250); spawnPulse(player.pos, 0xff2222, 80); }
   fpsFrames++; if (now - fpsLast > 500) { fpsValue = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now; }
