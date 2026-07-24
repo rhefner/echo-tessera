@@ -23,6 +23,11 @@
     #deathOverlay h1 { margin: 0; font-size: clamp(34px, 11vw, 92px); letter-spacing: .08em; color: #fb7185; text-shadow: 0 0 22px #ef4444; }
     #deathOverlay .scoreLine { font-size: clamp(18px, 5vw, 34px); color: #67e8f9; }
     #restartBtn { margin-top: 10px; padding: 14px 22px; border: 1px solid #67e8f9aa; border-radius: 16px; background: #0891b2cc; color: white; font-weight: 900; font-size: 18px; }
+    #radar { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 92px; height: 92px; border: 1px solid #67e8f988; border-radius: 50%; background: #02061799; box-shadow: 0 0 18px #22d3ee44; pointer-events: none; z-index: 8; }
+    .enemyMarker { position: fixed; width: 52px; height: 10px; transform: translate(-50%, -50%); pointer-events: none; z-index: 7; }
+    .enemyMarker::before { content: ""; position: absolute; left: 21px; top: -9px; width: 10px; height: 10px; border-radius: 50%; background: #fb7185; box-shadow: 0 0 14px #f43f5e; }
+    .enemyBar { position: absolute; left: 0; top: 4px; width: 52px; height: 5px; border: 1px solid #fecdd3; background: #450a0a; }
+    .enemyFill { height: 100%; width: 100%; background: linear-gradient(90deg, #fb7185, #f0abfc); }
     #touchControls { position: fixed; inset: 0; pointer-events: none; display: none; }
     .stick { position: absolute; width: 138px; height: 138px; border: 1px solid #67e8f966; border-radius: 50%; background: #02061766; box-shadow: inset 0 0 25px #38bdf822; }
     #moveStick { left: max(18px, env(safe-area-inset-left)); bottom: max(28px, env(safe-area-inset-bottom)); }
@@ -63,6 +68,7 @@
     <button id="restartBtn">TAP TO RESTART</button>
   </div>
   <div id="help">Desktop: click + WASD/mouse · Mobile: left thumb moves, right thumb aims, hold FIRE, JUMP · solid cyan terrain + splats</div>
+  <canvas id="radar" width="92" height="92" aria-hidden="true"></canvas>
   <div id="touchControls" aria-hidden="true">
     <div id="moveStick" class="stick"><div id="moveNub" class="nub"></div></div>
     <div id="lookStick" class="stick"><div id="lookNub" class="nub"></div></div>
@@ -101,7 +107,8 @@ const hud = {
   moveNub: document.getElementById('moveNub'), lookNub: document.getElementById('lookNub'),
   fireBtn: document.getElementById('fireBtn'), jumpBtn: document.getElementById('jumpBtn'),
   deathOverlay: document.getElementById('deathOverlay'), finalScore: document.getElementById('finalScore'),
-  bestScore: document.getElementById('bestScore'), restartBtn: document.getElementById('restartBtn')
+  bestScore: document.getElementById('bestScore'), restartBtn: document.getElementById('restartBtn'),
+  radar: document.getElementById('radar')
 };
 const gl = renderer.getContext();
 hud.webgl.textContent = gl && !gl.isContextLost() ? `${gl.getParameter(gl.VERSION).replace(/^WebGL\s*/, '')}` : 'FAILED';
@@ -201,8 +208,11 @@ function makePoints(positions, colors, sizes, opacities, material) {
   return new THREE.Points(geom, material);
 }
 
-const terrainMeshMaterial = new THREE.MeshBasicMaterial({ color: 0x164e63, transparent: true, opacity: isMobile ? 0.72 : 0.46, side: THREE.DoubleSide, wireframe: false });
+const terrainMeshMaterial = new THREE.MeshBasicMaterial({ color: 0x315f4a, transparent: true, opacity: isMobile ? 0.90 : 0.72, side: THREE.DoubleSide, wireframe: false });
 const terrainWireMaterial = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: isMobile ? 0.22 : 0.13, wireframe: true });
+const propMaterials = [0x6b3f2a, 0x7c5c36, 0x1f6f78, 0x5b6e35].map(c => new THREE.MeshBasicMaterial({ color: c }));
+const enemyBodyMaterial = new THREE.MeshBasicMaterial({ color: 0x7f1dff });
+const enemyCoreMaterial = new THREE.MeshBasicMaterial({ color: 0xff2d95 });
 function makeTerrainMesh(cx, cz) {
   // DeepSeek mobile pass: keep the solid terrain fallback, but cut Android/coarse-pointer
   // terrain mesh density. Splats carry the visual detail; fewer mesh triangles stabilize FPS.
@@ -282,6 +292,18 @@ function generateChunk(cx, cz) {
   const terrainMesh = makeTerrainMesh(cx, cz);
   const pts = makePoints(pos, col, size, opa, terrainMaterial);
   group.add(terrainMesh, pts);
+  const propCount = isMobile ? 3 : 6;
+  for (let p = 0; p < propCount; p++) {
+    const px = cx * CHUNK + (hash32(seed, p, 50) - 0.5) * CHUNK * 0.72;
+    const pz = cz * CHUNK + (hash32(seed, p, 51) - 0.5) * CHUNK * 0.72;
+    const ph = terrainHeight(px, pz);
+    const kind = Math.floor(hash32(seed, p, 52) * propMaterials.length) % propMaterials.length;
+    const h = 2.0 + hash32(seed, p, 53) * (isMobile ? 4.0 : 6.0);
+    const geo = p % 3 === 0 ? new THREE.ConeGeometry(1.0 + h * 0.10, h, 5) : new THREE.BoxGeometry(1.4 + h * 0.12, h, 1.4 + h * 0.08);
+    const obj = new THREE.Mesh(geo, propMaterials[kind]);
+    obj.position.set(px, ph + h * 0.5, pz); obj.rotation.y = hash32(seed, p, 54) * Math.PI * 2;
+    group.add(obj);
+  }
   scene.add(group);
   totalSplats += pos.length / 3;
   return { object: group, count: pos.length / 3 };
@@ -407,7 +429,7 @@ function spawnPulse(center, hex, n) {
 }
 
 const enemies = [];
-function makeEnemy(x,z) {
+function makeEnemy(x,z, opts = {}) {
   const pos=[], col=[], size=[], opa=[];
   const base = new THREE.Vector3(x, terrainHeight(x,z) + 2.4, z);
   for (let i=0;i<96;i++) {
@@ -416,8 +438,41 @@ function makeEnemy(x,z) {
     col.push(1.0, 0.18 + hash32(i,34)*0.42, 0.92);
     size.push((isMobile ? 5.5 : 3.4) + hash32(i,35)*7.6); opa.push(isMobile ? .82 : .66);
   }
-  const points = makePoints(pos,col,size,opa,glowMaterial); points.position.copy(base); scene.add(points);
-  return { object: points, pos: base, hp: 100, radius: 2.8, speed: 5 + Math.random()*2 };
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.95, 1.8, 4, 8), enemyBodyMaterial);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.72, 10, 8), enemyCoreMaterial);
+  core.position.y = 0.8;
+  const points = makePoints(pos,col,size,opa,glowMaterial);
+  group.add(body, core, points); group.position.copy(base); scene.add(group);
+  const marker = document.createElement('div'); marker.className = 'enemyMarker';
+  const bar = document.createElement('div'); bar.className = 'enemyBar'; const fill = document.createElement('div'); fill.className = 'enemyFill';
+  bar.appendChild(fill); marker.appendChild(bar); document.body.appendChild(marker);
+  const hp = opts.hp || 100;
+  return { object: group, pos: base, hp, maxHp: hp, radius: 3.6, speed: opts.speed || (4.4 + Math.random()*1.8), marker, healthFill: fill, tutorial: !!opts.tutorial };
+}
+function updateEnemyMarkers() {
+  camera.updateMatrixWorld();
+  for (const e of enemies) {
+    const v = e.pos.clone().add(new THREE.Vector3(0, 3.2, 0)).project(camera);
+    const visible = v.z < 1 && v.z > -1;
+    e.marker.style.display = visible ? 'block' : 'none';
+    if (visible) {
+      e.marker.style.left = `${(v.x * 0.5 + 0.5) * innerWidth}px`;
+      e.marker.style.top = `${(-v.y * 0.5 + 0.5) * innerHeight}px`;
+      e.healthFill.style.width = `${Math.max(0, e.hp / e.maxHp * 100)}%`;
+    }
+  }
+}
+function removeEnemy(e) {
+  scene.remove(e.object); e.object.traverse(o => { if (o.geometry) o.geometry.dispose(); }); e.marker?.remove();
+}
+let tutorialEnemySpawned = false;
+function spawnTutorialEnemy() {
+  if (tutorialEnemySpawned) return;
+  tutorialEnemySpawned = true;
+  const dir = new THREE.Vector3(Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+  const p = player.pos.clone().addScaledVector(dir, 22);
+  enemies.push(makeEnemy(p.x, p.z, { hp: 160, speed: 3.2, tutorial: true }));
 }
 function spawnEnemies() {
   while (enemies.length < MAX_ENEMIES) {
@@ -427,8 +482,24 @@ function spawnEnemies() {
 }
 function killEnemy(e) {
   const idx = enemies.indexOf(e); if (idx >= 0) enemies.splice(idx, 1);
-  scene.remove(e.object); e.object.geometry.dispose(); player.score += 100; bestScore = Math.max(bestScore, player.score); beep('kill'); spawnPulse(e.pos, 0x67e8f9, 58);
+  removeEnemy(e); player.score += 100; bestScore = Math.max(bestScore, player.score); beep('kill'); spawnPulse(e.pos, 0x67e8f9, 58);
 }
+
+
+function makeSky() {
+  const canvas = document.createElement('canvas'); canvas.width = 4; canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  g.addColorStop(0.00, '#050816'); g.addColorStop(0.28, '#0b2a4a'); g.addColorStop(0.62, '#256d85'); g.addColorStop(0.82, '#fbbf77'); g.addColorStop(1.00, '#1f7a5e');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(520, 24, 14), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false }));
+  scene.add(dome);
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(18, 16, 8), new THREE.MeshBasicMaterial({ color: 0xffd37a }));
+  sun.position.set(-115, 90, -170); scene.add(sun);
+  return dome;
+}
+makeSky();
 
 const starPos=[], starCol=[], starSize=[], starOpa=[];
 for(let i=0;i<STAR_COUNT;i++) { const a=hash32(i,71)*Math.PI*2, d=200+hash32(i,72)*480, y=45+hash32(i,73)*155; starPos.push(Math.cos(a)*d,y,Math.sin(a)*d); starCol.push(.35,.65,1); starSize.push(1+hash32(i,74)*3); starOpa.push(.32); }
@@ -456,7 +527,7 @@ function updateEnemies(dt) {
     e.pos.addScaledVector(to, e.speed * dt); e.pos.y = THREE.MathUtils.damp(e.pos.y, terrainHeight(e.pos.x,e.pos.z)+2.3+Math.sin(performance.now()/280+e.speed)*.8, 4, dt);
     e.object.position.copy(e.pos); e.object.rotation.y += dt * 1.2;
     if (dist < 3.2) { player.health = Math.max(0, player.health - 26*dt); hud.damage.style.opacity = .9; e.damageTick = (e.damageTick || 0) - dt; if (e.damageTick <= 0) { e.damageTick = 0.35; beep('damage'); } setTimeout(()=>hud.damage.style.opacity=0, 80); }
-    if (dist > 210) killEnemy(e);
+    if (dist > 190) { const idx = enemies.indexOf(e); if (idx >= 0) enemies.splice(idx, 1); removeEnemy(e); }
   }
 }
 function updateBullets(dt) {
@@ -471,6 +542,19 @@ function updatePulses(dt) {
     if (p.life <= 0) { scene.remove(p.points); p.points.geometry.dispose(); pulses.splice(i,1); }
   }
 }
+
+function updateRadar() {
+  const ctx = hud.radar.getContext('2d'), w = hud.radar.width, h = hud.radar.height, cx = w/2, cy = h/2;
+  ctx.clearRect(0,0,w,h); ctx.fillStyle = 'rgba(2,6,23,.72)'; ctx.beginPath(); ctx.arc(cx,cy,44,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle = 'rgba(103,232,249,.35)'; ctx.beginPath(); ctx.arc(cx,cy,32,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle = '#67e8f9'; ctx.beginPath(); ctx.moveTo(cx, cy-6); ctx.lineTo(cx-5, cy+5); ctx.lineTo(cx+5, cy+5); ctx.fill();
+  for (const e of enemies) {
+    const dx = e.pos.x - player.pos.x, dz = e.pos.z - player.pos.z;
+    const rx = THREE.MathUtils.clamp(dx / 90, -1, 1) * 38, rz = THREE.MathUtils.clamp(dz / 90, -1, 1) * 38;
+    ctx.fillStyle = e.tutorial ? '#fbbf24' : '#fb7185'; ctx.beginPath(); ctx.arc(cx+rx, cy+rz, e.tutorial ? 4 : 3, 0, Math.PI*2); ctx.fill();
+  }
+}
+
 let last = performance.now(), fpsFrames = 0, fpsLast = last, fpsValue = 0, perfAdjustLast = last;
 function applyRenderScale(nextScale) {
   const next = THREE.MathUtils.clamp(nextScale, MOBILE_MIN_RENDER_SCALE, MOBILE_RENDER_SCALE);
@@ -489,7 +573,7 @@ function frame(now) {
     if (fpsValue < 40) applyRenderScale(renderScale - 0.05);
     else if (fpsValue > 52) applyRenderScale(renderScale + 0.03);
   }
-  hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
+  updateEnemyMarkers(); updateRadar(); hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 function resizeGame() {
@@ -503,7 +587,7 @@ function resizeGame() {
 }
 addEventListener('resize', resizeGame); addEventListener('orientationchange', resizeGame); addEventListener('pageshow', resizeGame); if (visualViewport) visualViewport.addEventListener('resize', resizeGame);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); resizeGame(); } });
-resizeGame(); updateChunks(); spawnEnemies();
+resizeGame(); updateChunks(); spawnEnemies(); spawnTutorialEnemy();
 try {
   renderer.compile(scene, camera);
   hud.webgl.textContent = `${hud.webgl.textContent} ok`;

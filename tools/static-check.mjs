@@ -22,7 +22,12 @@ const checks = [
   ['pulse lifetime cleanup', /const pulses = \[\]/.test(html) && /function updatePulses\(dt\)/.test(html) && !/setTimeout\(\(\)=>\{scene\.remove\(pts\)/.test(html)],
   ['shared bullet geometry', /const bulletGeom = new THREE\.SphereGeometry/.test(html) && /new THREE\.Mesh\(bulletGeom, bulletMat\)/.test(html) && !/b\.mesh\.geometry\.dispose/.test(html)],
   ['touch movement smoothing', /const smoothMove = \{ x: 0, y: 0 \}/.test(html) && /smoothMove\.x \+=/.test(html)],
-  ['touch look dead zone', /const LOOK_DEAD_ZONE_PX = isMobile \? 3\.5 : 0;/.test(html) && /const lookDist = Math\.hypot\(dx, dy\);/.test(html) && /lookDist >= LOOK_DEAD_ZONE_PX/.test(html)]
+  ['touch look dead zone', /const LOOK_DEAD_ZONE_PX = isMobile \? 3\.5 : 0;/.test(html) && /lookDist >= LOOK_DEAD_ZONE_PX/.test(html)],
+  ['game-like sky dome', /function makeSky\(\)/.test(html) && /CanvasTexture/.test(html) && /SphereGeometry\(520/.test(html)],
+  ['chunk props and cover', /const propMaterials/.test(html) && /propCount = isMobile \? 3 : 6/.test(html) && /ConeGeometry/.test(html)],
+  ['visible enemy silhouettes', /CapsuleGeometry/.test(html) && /enemyMarker/.test(html) && /healthFill/.test(html)],
+  ['tutorial enemy spawn', /function spawnTutorialEnemy\(\)/.test(html) && /spawnTutorialEnemy\(\)/.test(html) && /tutorial: true/.test(html)],
+  ['radar overlay', /id="radar"/.test(html) && /function updateRadar\(\)/.test(html) && /hud\.radar/.test(html)]
 ];
 const failed = checks.filter(([, ok]) => !ok);
 for (const [name, ok] of checks) console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`);

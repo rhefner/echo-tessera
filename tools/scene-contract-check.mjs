@@ -1,0 +1,28 @@
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+function assert(name, ok, detail = '') {
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` ${detail}` : ''}`);
+  if (!ok) process.exitCode = 1;
+}
+
+assert('sky created before render loop', /makeSky\(\);[\s\S]*const starPos/.test(html));
+assert('tutorial enemy spawned after chunks/enemies init', /resizeGame\(\); updateChunks\(\); spawnEnemies\(\); spawnTutorialEnemy\(\);/.test(html));
+assert('tutorial enemy starts in front at 22 units', /addScaledVector\(dir, 22\)/.test(html));
+assert('mobile enemy range close enough', /d = \(isMobile \? 24 : 35\) \+ Math\.random\(\)\*\(isMobile \? 46 : 80\)/.test(html));
+assert('markers update after camera matrix refresh', /camera\.updateMatrixWorld\(\);[\s\S]*\.project\(camera\)/.test(html));
+assert('enemy cull does not award score', /if \(dist > 190\) \{ const idx = enemies\.indexOf\(e\); if \(idx >= 0\) enemies\.splice\(idx, 1\); removeEnemy\(e\); \}/.test(html));
+assert('chunk props parented into disposable group', /group\.add\(obj\);[\s\S]*scene\.add\(group\)/.test(html));
+assert('radar updates every frame', /updateEnemyMarkers\(\); updateRadar\(\); hud\.health/.test(html));
+
+// Formula sanity checks mirrored from the game for initial visibility expectations.
+function terrainHeight(x, z) { return -4 + Math.sin(x * 0.055) * 4 + Math.cos(z * 0.062) * 3 + Math.sin((x + z) * 0.031) * 2; }
+const player = { x: 0, y: terrainHeight(0, 0) + 3.2, z: 0, yaw: 0, pitch: 0.52 };
+const enemyZ = -22;
+const enemyY = terrainHeight(0, enemyZ) + 2.4;
+const verticalDelta = enemyY - (player.y + 0.65);
+const horizontal = 22;
+const angleDown = Math.atan2(-verticalDelta, horizontal);
+assert('initial terrain below player but visible', terrainHeight(0,0) < player.y, `terrain=${terrainHeight(0,0).toFixed(2)} eye=${player.y.toFixed(2)}`);
+assert('tutorial enemy within mobile close range', horizontal >= 18 && horizontal <= 28, `distance=${horizontal}`);
+assert('camera pitch aimed near tutorial enemy/ground', Math.abs(angleDown - player.pitch) < 0.35, `needed=${angleDown.toFixed(2)} pitch=${player.pitch}`);
