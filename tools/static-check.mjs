@@ -7,7 +7,7 @@ const checks = [
   ['mobile-safe renderer options', /const rendererOpts = isMobile \? \{ antialias: false, alpha: false, stencil: false, depth: true \}/.test(html) && /powerPreference: 'high-performance'/.test(html)],
   ['webgl diagnostics HUD', /id="webgl"/.test(html) && /webglcontextlost/.test(html) && /renderer\.compile\(scene, camera\)/.test(html)],
   ['mobile conservative render scale cap', /const MOBILE_RENDER_SCALE = 0\.75;/.test(html) && /renderer\.setPixelRatio\(renderScale\)/.test(html)],
-  ['mobile adaptive render scale', /const MOBILE_MIN_RENDER_SCALE = 0\.65;/.test(html) && /function applyRenderScale\(nextScale\)/.test(html) && /fpsValue < 35/.test(html)],
+  ['mobile adaptive render scale', /const MOBILE_MIN_RENDER_SCALE = 0\.65;/.test(html) && /function applyRenderScale\(nextScale\)/.test(html) && /fpsValue < 40/.test(html)],
   ['fps scale HUD', /id="perf"/.test(html) && /fps \/ scale/.test(html) && /hud\.perf\.textContent/.test(html)],
   ['android viewport resize hardening', /--app-height/.test(html) && /orientationchange/.test(html) && /renderer\.setSize\(w, h, false\)/.test(html)],
   ['touch controls', /id="touchControls"/.test(html) && /function bindTouch\(\)/.test(html)],

@@ -482,7 +482,7 @@ function frame(now) {
   fpsFrames++; if (now - fpsLast > 500) { fpsValue = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now; }
   if (isMobile && now - perfAdjustLast > 3000 && fpsValue > 0) {
     perfAdjustLast = now;
-    if (fpsValue < 35) applyRenderScale(renderScale - 0.05);
+    if (fpsValue < 40) applyRenderScale(renderScale - 0.05);
     else if (fpsValue > 52) applyRenderScale(renderScale + 0.03);
   }
   hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
