@@ -229,6 +229,7 @@ function makeTerrainMesh(cx, cz) {
 }
 
 const CHUNK = 42, RADIUS = isMobile ? 2 : 3;
+const START_BEACON_RADIUS = isMobile ? 2 : 1;
 const TERRAIN_SPLATS = isMobile ? 760 : 1100, SPIRES = isMobile ? 7 : 10, SPIRE_POINTS = isMobile ? 32 : 48, STAR_COUNT = isMobile ? 320 : 900, MAX_ENEMIES = isMobile ? 4 : 7;
 const chunks = new Map();
 let totalSplats = 0;
@@ -268,8 +269,9 @@ function generateChunk(cx, cz) {
       opa.push(isMobile ? 0.72 : 0.52);
     }
   }
-  // bright surface trail and near-start beacons make generation obvious immediately, especially on mobile
-  if (Math.abs(cx) <= 1 && Math.abs(cz) <= 1) {
+  // bright surface trail and near-start beacons make generation obvious immediately.
+  // Android gets the full initial streamed radius marked, adding only 90 splats/chunk.
+  if (Math.abs(cx) <= START_BEACON_RADIUS && Math.abs(cz) <= START_BEACON_RADIUS) {
     for (let k = 0; k < 90; k++) {
       const a = k * 0.42 + cx + cz, rr = 6 + (k % 30) * 0.72;
       const x = cx * CHUNK + Math.cos(a) * rr, z = cz * CHUNK + Math.sin(a) * rr, y = terrainHeight(x, z) + 0.9;
