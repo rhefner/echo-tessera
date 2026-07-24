@@ -68,7 +68,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 850);
 const isMobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const MOBILE_RENDER_SCALE = 0.85;
-const renderScale = isMobile ? MOBILE_RENDER_SCALE : Math.min(devicePixelRatio || 1, 1.6);
+const MOBILE_MIN_RENDER_SCALE = 0.65;
+let renderScale = isMobile ? MOBILE_RENDER_SCALE : Math.min(devicePixelRatio || 1, 1.6);
 scene.fog = new THREE.FogExp2(0x06101f, isMobile ? 0.0045 : 0.010);
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(renderScale);
@@ -391,13 +392,25 @@ function updateBullets(dt) {
     if (b.life <= 0) { scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); bullets.splice(i,1); }
   }
 }
-let last = performance.now(), fpsFrames = 0, fpsLast = last, fpsValue = 0;
+let last = performance.now(), fpsFrames = 0, fpsLast = last, fpsValue = 0, perfAdjustLast = last;
+function applyRenderScale(nextScale) {
+  const next = THREE.MathUtils.clamp(nextScale, MOBILE_MIN_RENDER_SCALE, MOBILE_RENDER_SCALE);
+  if (Math.abs(next - renderScale) < 0.01) return;
+  renderScale = next;
+  renderer.setPixelRatio(renderScale);
+  resizeGame();
+}
 function frame(now) {
   const dt = Math.min(0.033, (now-last)/1000); last = now;
   if (isMobile && touch.fire) fire();
   updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt);
   if (player.health <= 0) { player.health = 100; player.pos.set(0, terrainHeight(0,0)+3, 0); player.score = Math.max(0, player.score - 250); spawnPulse(player.pos, 0xff2222, 80); }
   fpsFrames++; if (now - fpsLast > 500) { fpsValue = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now; }
+  if (isMobile && now - perfAdjustLast > 3000 && fpsValue > 0) {
+    perfAdjustLast = now;
+    if (fpsValue < 35) applyRenderScale(renderScale - 0.05);
+    else if (fpsValue > 52) applyRenderScale(renderScale + 0.03);
+  }
   hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }

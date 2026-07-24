@@ -4,6 +4,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const checks = [
   ['module script exists', /<script type="module">[\s\S]*<\/script>/.test(html)],
   ['mobile render scale cap', /const MOBILE_RENDER_SCALE = 0\.85;/.test(html) && /renderer\.setPixelRatio\(renderScale\)/.test(html)],
+  ['mobile adaptive render scale', /const MOBILE_MIN_RENDER_SCALE = 0\.65;/.test(html) && /function applyRenderScale\(nextScale\)/.test(html) && /fpsValue < 35/.test(html)],
   ['fps scale HUD', /id="perf"/.test(html) && /fps \/ scale/.test(html) && /hud\.perf\.textContent/.test(html)],
   ['android viewport resize hardening', /--app-height/.test(html) && /orientationchange/.test(html) && /renderer\.setSize\(w, h, false\)/.test(html)],
   ['touch controls', /id="touchControls"/.test(html) && /function bindTouch\(\)/.test(html)],
