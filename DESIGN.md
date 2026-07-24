@@ -67,6 +67,8 @@ Implemented now:
 - **Humming Prism** enemies now use a readable low-poly crystal silhouette: octahedron body, magenta heart, gold triangular fins, splat aura, and a proximity attack telegraph ring.
 - **Shattered Notes** now drop from detuned Humming Prisms as gold/cyan low-poly musical shards, appear on radar, float for a bounded lifetime, increment a notes/frequency HUD loop, retune weapon color every 5 notes, and trigger sparse memory subtitles.
 - **Echo Scars** now mark shard islands as story/navigation glyphs: shared low-poly violet hex rings and gold memory slashes near bridges/landmarks, visible on radar, chunk-local/disposable, and triggering sparse lore subtitles when approached.
+- **Bridge Note Echoes** now make Resonance Bridges feel authored: crossing a bridge leaves a bounded, pooled trail of tiny cyan/gold/violet note glyphs and plays one Voss subtitle about the bridge writing back.
+- Performance hardening now reuses temp vectors in player/enemy/marker hot loops and preserves pooled/shared enemy/note/scar geometry during cleanup instead of disposing shared assets.
 - Static and contract tests for mobile visibility/gameplay markers.
 
 ## Immediate creative backlog
@@ -88,6 +90,7 @@ Implemented now:
 4. **Resonance Bridges**
    - Procedural sine-wave bridges between nearby chunk centers.
    - Add visual goal/pathing so the world has structure.
+   - Bridge Note Echoes are implemented as a cheap “music you can see” crossing reward; future bridge mechanics should reuse that pool rather than spawning new meshes per frame.
 
 5. **Memory subtitle system**
    - On first kill or pickup: show one short lore line.
@@ -122,3 +125,5 @@ DeepSeek access note 2026-07-24T162438Z: this cron run attempted targeted DeepSe
 DeepSeek access note 2026-07-24T171234Z: this cron run attempted targeted DeepSeek guidance for Shattered Notes pickups and memory subtitles, but the `.run` endpoint again paused on security approval. Proceeded from DESIGN.md: visible music-as-pickup, sparse diegetic lore, shared low-poly meshes, radar readability, and bounded pickup lifetime for mobile.
 
 DeepSeek guidance 2026-07-24T180230Z: targeted guidance suggested **Echo Scars** as cheap persistent terrain/story landmarks. Accepted: shared low-poly glyphs, proximity lore subtitle, radar visibility, chunk-local cleanup, and no shaders/postprocessing. Adjusted: used procedural `RingGeometry`/`BoxGeometry` instead of PNG textures to keep the no-build/local-asset path simple and Android-safe.
+
+DeepSeek guidance 2026-07-24T185342Z: targeted guidance suggested a **Resonant Trail / Note Echo** on bridges using a preallocated object pool. Accepted: pooled bridge note glyphs, note/frequency color language, a single sparse subtitle, and tests proving bounded pool size and no geometry churn in the update loop. Rejected/deferred: long-lived dense trails, shader fades, and unbounded per-footstep allocations because Android Chrome draw-call and allocation budgets are already tight.

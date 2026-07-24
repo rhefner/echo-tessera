@@ -122,6 +122,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => { hud.webgl.t
 
 let bestScore = Number(localStorage.getItem('gss_best') || 0);
 let dead = false, deathTimer = 0;
+let damageFlashTimer = 0;
 let audioCtx = null;
 function unlockAudio() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -147,6 +148,15 @@ function showDeath() {
   bestScore = Math.max(bestScore, player.score); localStorage.setItem('gss_best', String(bestScore));
   hud.finalScore.textContent = `score ${player.score}`; hud.bestScore.textContent = `best ${bestScore}`;
   hud.deathOverlay.style.display = 'flex'; beep('damage'); spawnPulse(player.pos, 0xff2222, 90);
+}
+function flashDamageOverlay(seconds = 0.08) {
+  damageFlashTimer = Math.max(damageFlashTimer, seconds);
+  hud.damage.style.opacity = .9;
+}
+function updateDamageOverlay(dt) {
+  if (damageFlashTimer <= 0) return;
+  damageFlashTimer -= dt;
+  if (damageFlashTimer <= 0) hud.damage.style.opacity = 0;
 }
 function respawn() {
   dead = false; deathTimer = 0; hud.deathOverlay.style.display = 'none';
@@ -279,6 +289,11 @@ const noteHeadGeom = new THREE.OctahedronGeometry(0.42, 0);
 const noteRingGeom = new THREE.TorusGeometry(0.78, 0.035, 4, 16);
 const echoScarRingGeom = new THREE.RingGeometry(1.35, 1.72, 6);
 const echoScarSlashGeom = new THREE.BoxGeometry(2.35, 0.055, 0.18);
+const pooledGeometries = [enemyPrismGeom, enemyCoreGeom, enemyWingGeom, enemyTelegraphGeom, noteStemGeom, noteHeadGeom, noteRingGeom, echoScarRingGeom, echoScarSlashGeom];
+for (const g of pooledGeometries) g.userData.sharedGeometry = true;
+const tmpFireDir = new THREE.Vector3(), tmpFireOrigin = new THREE.Vector3(), tmpRayTo = new THREE.Vector3();
+const tmpMarkerVec = new THREE.Vector3(), tmpEnemyTo = new THREE.Vector3(), tmpWish = new THREE.Vector3(), tmpNext = new THREE.Vector3(), tmpFwd = new THREE.Vector3(), tmpRight = new THREE.Vector3(), tmpCameraOffset = new THREE.Vector3(0, 0.65, 0);
+const tmpEnemyCollider = { x: 0, z: 0, y0: 0, y1: 0, radius: 0 };
 function makeFlashTexture() {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
   const ctx = canvas.getContext('2d');
@@ -520,7 +535,7 @@ function updateChunks() {
     if (!chunks.has(key)) chunks.set(key, generateChunk(pcx + dx, pcz + dz));
   }
   for (const [key, chunk] of chunks) if (!needed.has(key)) {
-    totalSplats -= chunk.count; scene.remove(chunk.object); chunk.object.traverse(o => { if (o.geometry && !o.userData.sharedGeometry) o.geometry.dispose(); });
+    totalSplats -= chunk.count; scene.remove(chunk.object); chunk.object.traverse(o => { if (o.geometry && !o.userData.sharedGeometry && !o.geometry.userData.sharedGeometry) o.geometry.dispose(); });
     for (const c of chunk.colliders || []) { const i = colliders.indexOf(c); if (i >= 0) colliders.splice(i, 1); }
     for (const s of chunk.scars || []) { const i = echoScars.indexOf(s); if (i >= 0) echoScars.splice(i, 1); }
     chunks.delete(key);
@@ -606,17 +621,17 @@ function fire() {
   const now = performance.now();
   if (now - lastFire < (isMobile ? 155 : 120)) return;
   lastFire = now;
-  const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
-  const origin = player.pos.clone().add(new THREE.Vector3(0, 0.55, 0));
+  const dir = tmpFireDir.set(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
+  const origin = tmpFireOrigin.copy(player.pos).add(tmpCameraOffset);
   const mesh = new THREE.Mesh(bulletGeom, bulletMat); mesh.position.copy(origin); scene.add(mesh);
-  bullets.push({ mesh, dir, life: 1.15, hit: false });
+  bullets.push({ mesh, dir: dir.clone(), life: 1.15, hit: false });
   triggerMuzzleFlash();
   beep('fire'); rayDamage(origin, dir);
 }
 function rayDamage(origin, dir) {
   let best = null, bestD = 999;
   for (const e of enemies) {
-    const to = e.pos.clone().sub(origin); const d = to.dot(dir);
+    const to = tmpRayTo.copy(e.pos).sub(origin); const d = to.dot(dir);
     if (d < 0 || d > 130) continue;
     const miss = to.addScaledVector(dir, -d).length();
     if (miss < e.radius && d < bestD) { best = e; bestD = d; }
@@ -652,6 +667,57 @@ function collectShatteredNote(n) {
   const hue = player.frequency % 2 ? 0x67e8f9 : 0xf0abfc;
   bulletMat.color.setHex(hue); weaponBarrelMat.color.setHex(hue); spawnPulse(n.pos, 0xfbbf24, 42); beep('kill');
   if (player.notes <= 5 || player.notes % 5 === 0) showMemorySubtitle(memoryLines[memoryIndex++ % memoryLines.length]);
+}
+const bridgeEchoPool = [];
+let bridgeEchoCursor = 0, bridgeEchoTimer = 0, bridgeEchoIntroShown = false;
+const BRIDGE_ECHO_POOL = isMobile ? 14 : 22;
+const bridgeEchoMaterials = [0x67e8f9, 0xfbbf24, 0xf0abfc].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.78, depthWrite: false }));
+for (let i = 0; i < BRIDGE_ECHO_POOL; i++) {
+  const glyph = new THREE.Group(); glyph.name = 'pooled-bridge-note-echo'; glyph.visible = false;
+  const head = new THREE.Mesh(noteHeadGeom, bridgeEchoMaterials[i % bridgeEchoMaterials.length]); head.name = 'bridge-note-echo-head';
+  const stem = new THREE.Mesh(noteStemGeom, bridgeEchoMaterials[(i + 1) % bridgeEchoMaterials.length]); stem.name = 'bridge-note-echo-stem';
+  head.userData.sharedGeometry = stem.userData.sharedGeometry = true;
+  head.scale.set(0.78, 0.48, 0.78); head.position.set(0.22, -0.18, 0); stem.scale.set(0.58, 0.72, 0.58); stem.position.set(-0.16, 0.25, 0); stem.rotation.z = -0.18;
+  glyph.add(head, stem); scene.add(glyph); bridgeEchoPool.push({ object: glyph, baseY: 0, life: 0, phase: i * 0.73 });
+}
+function isOnResonanceBridge(x, z) {
+  const pcx = Math.round(x / CHUNK), pcz = Math.round(z / CHUNK);
+  const half = CHUNK * 0.43, lane = 1.28;
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+    const cx = pcx + dx, cz = pcz + dz;
+    const bx = cx * CHUNK + CHUNK * 0.24, bz = cz * CHUNK;
+    if (Math.abs(x - bx) <= half && Math.abs(z - bz) <= lane) return true;
+    const zx = cx * CHUNK, zz = cz * CHUNK + CHUNK * 0.24;
+    if (Math.abs(z - zz) <= half && Math.abs(x - zx) <= lane) return true;
+  }
+  return false;
+}
+function spawnBridgeEcho(now) {
+  const g = bridgeEchoPool[bridgeEchoCursor++ % bridgeEchoPool.length];
+  g.life = 1.05; g.baseY = player.pos.y - 1.70;
+  g.object.visible = true;
+  g.object.position.set(player.pos.x, g.baseY, player.pos.z);
+  g.object.rotation.set(-Math.PI * 0.5, player.yaw + Math.sin(now * 0.001 + g.phase) * 0.55, 0);
+  g.object.scale.setScalar(0.42 + Math.min(player.frequency, 4) * 0.035);
+  if (!bridgeEchoIntroShown) {
+    bridgeEchoIntroShown = true;
+    showMemorySubtitle('VOSS: The bridge writes back. Every step becomes a note the Hive cannot flatten.');
+  }
+}
+function updateBridgeEchoes(dt, now) {
+  const moving = Math.abs(player.vel.x) + Math.abs(player.vel.z) > 1.8;
+  if (!dead && moving && isOnResonanceBridge(player.pos.x, player.pos.z)) {
+    bridgeEchoTimer -= dt;
+    if (bridgeEchoTimer <= 0) { bridgeEchoTimer = isMobile ? 0.34 : 0.24; spawnBridgeEcho(now); }
+  } else bridgeEchoTimer = 0;
+  for (const g of bridgeEchoPool) if (g.life > 0) {
+    g.life -= dt;
+    g.object.position.y = g.baseY + Math.sin(now * 0.004 + g.phase) * 0.10;
+    g.object.rotation.z += dt * 1.4;
+    const s = Math.max(0.001, g.life / 1.05);
+    g.object.scale.setScalar((0.28 + Math.min(player.frequency, 4) * 0.035) * (0.55 + s));
+    if (g.life <= 0) g.object.visible = false;
+  }
 }
 function updateShatteredNotes(dt, now) {
   for (let i=notePickups.length-1; i>=0; i--) {
@@ -711,7 +777,7 @@ function makeEnemy(x,z, opts = {}) {
 function updateEnemyMarkers() {
   camera.updateMatrixWorld();
   for (const e of enemies) {
-    const v = e.pos.clone().add(new THREE.Vector3(0, 3.2, 0)).project(camera);
+    const v = tmpMarkerVec.copy(e.pos); v.y += 3.2; v.project(camera);
     const visible = v.z < 1 && v.z > -1;
     e.marker.style.display = visible ? 'block' : 'none';
     if (visible) {
@@ -722,7 +788,7 @@ function updateEnemyMarkers() {
   }
 }
 function removeEnemy(e) {
-  scene.remove(e.object); e.object.traverse(o => { if (o.geometry) o.geometry.dispose(); }); e.marker?.remove();
+  scene.remove(e.object); e.object.traverse(o => { if (o.geometry && !o.userData.sharedGeometry && !o.geometry.userData.sharedGeometry) o.geometry.dispose(); }); e.marker?.remove();
 }
 let tutorialEnemySpawned = false;
 function spawnTutorialEnemy() {
@@ -795,9 +861,12 @@ function resolveCylinderCollision(pos, collider, radius = PLAYER_RADIUS) {
 }
 function resolveWorldCollision(pos) {
   for (const c of colliders) resolveCylinderCollision(pos, c);
-  for (const e of enemies) if (resolveCylinderCollision(pos, { x: e.pos.x, z: e.pos.z, y0: e.pos.y - 1.5, y1: e.pos.y + 2.8, radius: e.radius * 0.34 }, PLAYER_RADIUS)) {
-    player.contactCooldown -= 0.016;
-    if (player.contactCooldown <= 0) { player.contactCooldown = 0.42; player.health = Math.max(0, player.health - 8); hud.damage.style.opacity = .9; beep('damage'); spawnPulse(player.pos, 0xff4444, 26); setTimeout(()=>hud.damage.style.opacity=0, 80); }
+  for (const e of enemies) {
+    tmpEnemyCollider.x = e.pos.x; tmpEnemyCollider.z = e.pos.z; tmpEnemyCollider.y0 = e.pos.y - 1.5; tmpEnemyCollider.y1 = e.pos.y + 2.8; tmpEnemyCollider.radius = e.radius * 0.34;
+    if (resolveCylinderCollision(pos, tmpEnemyCollider, PLAYER_RADIUS)) {
+      player.contactCooldown -= 0.016;
+      if (player.contactCooldown <= 0) { player.contactCooldown = 0.42; player.health = Math.max(0, player.health - 8); flashDamageOverlay(); beep('damage'); spawnPulse(player.pos, 0xff4444, 26); }
+    }
   }
   return pos;
 }
@@ -805,32 +874,34 @@ function getLookMoveAxes() {
   // Typical FPS movement: W moves in the same horizontal direction the camera is
   // looking after mouse/touch yaw changes. Three's positive-Y camera yaw means
   // the horizontal forward vector is -sin(yaw), -cos(yaw), not +sin(yaw), -cos(yaw).
-  const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)).normalize();
-  const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)).normalize();
-  return { fwd, right };
+  tmpFwd.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)).normalize();
+  tmpRight.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw)).normalize();
+  return { fwd: tmpFwd, right: tmpRight };
 }
 function updatePlayer(dt) {
   const { fwd, right } = getLookMoveAxes();
-  const wish = new THREE.Vector3();
+  const wish = tmpWish.set(0, 0, 0);
   if (keys.has('KeyW')) wish.add(fwd); if (keys.has('KeyS')) wish.sub(fwd); if (keys.has('KeyD')) wish.add(right); if (keys.has('KeyA')) wish.sub(right);
   if (isMobile && touch.move.id !== null) { smoothMove.x += (touch.move.x - smoothMove.x) * 0.30; smoothMove.y += (touch.move.y - smoothMove.y) * 0.30; wish.addScaledVector(fwd, -smoothMove.y); wish.addScaledVector(right, smoothMove.x); }
   const sprint = (keys.has('ShiftLeft') || (isMobile && Math.hypot(smoothMove.x, smoothMove.y) > .82));
   if (wish.lengthSq()) wish.normalize().multiplyScalar(sprint ? 22 : 13);
   player.vel.x = THREE.MathUtils.damp(player.vel.x, wish.x, wish.lengthSq() ? 9 : 5, dt); player.vel.z = THREE.MathUtils.damp(player.vel.z, wish.z, wish.lengthSq() ? 9 : 5, dt);
   player.vel.y -= 28 * dt;
-  const next = player.pos.clone().addScaledVector(player.vel, dt);
+  const next = tmpNext.copy(player.pos).addScaledVector(player.vel, dt);
   const ground = terrainHeight(next.x, next.z) + 2.4;
   if (next.y < ground) { next.y = ground; player.vel.y = 0; if (keys.has('Space') || touch.jump) { player.vel.y = 11; touch.jump = false; } }
   resolveWorldCollision(next); player.pos.copy(next); player.contactCooldown = Math.max(0, player.contactCooldown - dt);
-  camera.position.copy(player.pos).add(new THREE.Vector3(0, .65, 0));
+  camera.position.copy(player.pos).add(tmpCameraOffset);
   camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
 }
 function updateEnemies(dt) {
-  for (const e of [...enemies]) {
-    const to = player.pos.clone().sub(e.pos); const dist = to.length(); to.y = 0; if (to.lengthSq()) to.normalize();
-    e.pos.addScaledVector(to, e.speed * dt); e.pos.y = THREE.MathUtils.damp(e.pos.y, terrainHeight(e.pos.x,e.pos.z)+2.3+Math.sin(performance.now()/280+e.speed)*.8, 4, dt);
+  const now = performance.now();
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    const to = tmpEnemyTo.copy(player.pos).sub(e.pos); const dist = to.length(); to.y = 0; if (to.lengthSq()) to.normalize();
+    e.pos.addScaledVector(to, e.speed * dt); e.pos.y = THREE.MathUtils.damp(e.pos.y, terrainHeight(e.pos.x,e.pos.z)+2.3+Math.sin(now/280+e.speed)*.8, 4, dt);
     e.object.position.copy(e.pos); e.object.rotation.y += dt * 1.2;
-    const beat = performance.now() * 0.006 + e.humPhase;
+    const beat = now * 0.006 + e.humPhase;
     const pulse = 1 + Math.sin(beat) * 0.10;
     e.body.scale.set(0.95 * pulse, 1.36 * (1 + Math.sin(beat + 1.4) * 0.07), 0.95 * pulse);
     e.core.scale.setScalar(1.0 + Math.sin(beat * 1.7) * 0.16);
@@ -843,7 +914,7 @@ function updateEnemies(dt) {
       e.telegraph.scale.setScalar(s);
       e.telegraph.rotation.z += dt * (3.2 + charge * 5.0);
     }
-    if (dist < 3.2) { player.health = Math.max(0, player.health - 26*dt); hud.damage.style.opacity = .9; e.damageTick = (e.damageTick || 0) - dt; if (e.damageTick <= 0) { e.damageTick = 0.35; beep('damage'); } setTimeout(()=>hud.damage.style.opacity=0, 80); }
+    if (dist < 3.2) { player.health = Math.max(0, player.health - 26*dt); flashDamageOverlay(); e.damageTick = (e.damageTick || 0) - dt; if (e.damageTick <= 0) { e.damageTick = 0.35; beep('damage'); } }
     if (dist > 190) { const idx = enemies.indexOf(e); if (idx >= 0) enemies.splice(idx, 1); removeEnemy(e); }
   }
 }
@@ -898,7 +969,7 @@ function applyRenderScale(nextScale) {
 function frame(now) {
   const dt = Math.min(0.033, (now-last)/1000); last = now;
   if (dead) { deathTimer -= dt; updatePulses(dt); if (deathTimer <= 0) respawn(); }
-  else { if (isMobile && touch.fire) fire(); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateShatteredNotes(dt, now); updateEchoScars(dt, now); updateMemorySubtitle(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
+  else { if (isMobile && touch.fire) fire(); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateShatteredNotes(dt, now); updateBridgeEchoes(dt, now); updateEchoScars(dt, now); updateMemorySubtitle(dt); updateDamageOverlay(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
   fpsFrames++; if (now - fpsLast > 500) { fpsValue = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now; }
   if (isMobile && now - perfAdjustLast > 3000 && fpsValue > 0) {
     perfAdjustLast = now;

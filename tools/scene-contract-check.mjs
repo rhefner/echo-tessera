@@ -5,6 +5,12 @@ function assert(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` ${detail}` : ''}`);
   if (!ok) process.exitCode = 1;
 }
+function functionChunk(name) {
+  const start = html.indexOf(`function ${name}(`);
+  if (start < 0) return '';
+  const next = html.indexOf('\nfunction ', start + 1);
+  return html.slice(start, next < 0 ? html.length : next);
+}
 
 assert('sky created before render loop', /makeSky\(\);[\s\S]*const starPos/.test(html));
 assert('tutorial enemy spawned after chunks/enemies init', /resizeGame\(\); updateChunks\(\); spawnEnemies\(\); spawnTutorialEnemy\(\);/.test(html));
@@ -12,13 +18,14 @@ assert('tutorial enemy starts in front at 22 units', /addScaledVector\(dir, 22\)
 assert('mobile enemy range close enough', /d = \(isMobile \? 24 : 35\) \+ Math\.random\(\)\*\(isMobile \? 46 : 80\)/.test(html));
 assert('markers update after camera matrix refresh', /camera\.updateMatrixWorld\(\);[\s\S]*\.project\(camera\)/.test(html));
 assert('enemy cull does not award score', /if \(dist > 190\) \{ const idx = enemies\.indexOf\(e\); if \(idx >= 0\) enemies\.splice\(idx, 1\); removeEnemy\(e\); \}/.test(html));
+assert('enemy shared geometry is not disposed on removal', /function removeEnemy\(e\) \{[\s\S]*!o\.geometry\.userData\.sharedGeometry[\s\S]*o\.geometry\.dispose\(\)/.test(html));
 assert('chunk props parented into disposable group', /group\.add\(obj\);[\s\S]*scene\.add\(group\)/.test(html));
 assert('radar updates every frame', /updateEnemyMarkers\(\); updateRadar\(\); hud\.health/.test(html));
 assert('radar canvas stays compact on mobile', /body > canvas:not\(#radar\)/.test(html) && /#radar \{[^}]*width: 92px !important;[^}]*height: 92px !important;/.test(html) && /@media \(pointer: coarse\) \{ #radar \{ width: 76px !important; height: 76px !important;/.test(html));
 assert('viewmodel is camera-relative and cheap', /camera\.add\(weaponGroup\); scene\.add\(camera\)/.test(html) && /BoxGeometry\(0\.12, 0\.12, 0\.72\)/.test(html) && /weaponBarrelMat = new THREE\.MeshBasicMaterial\(\{ color: 0x38bdf8, depthTest: false, depthWrite: false \}\)/.test(html));
 assert('fire triggers flash before ray damage', /triggerMuzzleFlash\(\);\n  beep\('fire'\); rayDamage/.test(html));
 assert('flash decay runs in frame loop', /updateBullets\(dt\); updatePulses\(dt\);[\s\S]*updateWeapon\(dt\);/.test(html) && /if \(muzzleFlashLife <= 0\) muzzleFlash\.visible = false;/.test(html));
-assert('resonance bridges are chunk-local and disposable', /group\.add\(makeResonanceBridge\(cx, cz, 'x', seed\), makeResonanceBridge\(cx, cz, 'z', seed \+ 17\)\);[\s\S]*addShardLandmark\(group, cx, cz, seed\);[\s\S]*scene\.add\(group\)/.test(html) && /scene\.remove\(chunk\.object\); chunk\.object\.traverse\(o => \{ if \(o\.geometry && !o\.userData\.sharedGeometry\) o\.geometry\.dispose\(\); \}\)/.test(html));
+assert('resonance bridges are chunk-local and disposable', /group\.add\(makeResonanceBridge\(cx, cz, 'x', seed\), makeResonanceBridge\(cx, cz, 'z', seed \+ 17\)\);[\s\S]*addShardLandmark\(group, cx, cz, seed\);[\s\S]*scene\.add\(group\)/.test(html) && /scene\.remove\(chunk\.object\); chunk\.object\.traverse\(o => \{ if \(o\.geometry && !o\.userData\.sharedGeometry/.test(html));
 assert('bridge pulse uses shared material not per-frame geometry', /function updateWorldVfx\(now\) \{[\s\S]*bridgeDeckMaterial\.opacity/.test(html) && /updateWorldVfx\(now\); updateEnemyMarkers\(\); updateRadar\(\);/.test(html) && !/function updateWorldVfx[\s\S]*new THREE\.BoxGeometry/.test(html));
 assert('landmark geometry stays mobile low-poly', /new THREE\.ConeGeometry\(1\.05, h, 4\)/.test(html) && /for \(let i = 0; i < 16; i\+\+\)/.test(html));
 assert('humming prism enemy uses shared low-poly geometries', /const enemyPrismGeom = new THREE\.OctahedronGeometry\(1\.25, 0\);/.test(html) && /const enemyCoreGeom = new THREE\.OctahedronGeometry\(0\.58, 0\);/.test(html) && /const enemyWingGeom = new THREE\.ConeGeometry\(0\.78, 1\.95, 3\);/.test(html) && /new THREE\.Mesh\(enemyPrismGeom, enemyBodyMaterial\)/.test(html));
@@ -28,7 +35,7 @@ assert('terrain mesh has UVs for procedural texture', /const uvs = \[\];[\s\S]*g
 assert('colliders are chunk-local and removed with chunks', /const chunkColliders = \[\];[\s\S]*return \{ object: group, count: pos\.length \/ 3, colliders: chunkColliders, scars: chunkScars \}/.test(html) && /for \(const c of chunk\.colliders \|\| \[\]\) \{ const i = colliders\.indexOf\(c\); if \(i >= 0\) colliders\.splice\(i, 1\); \}/.test(html));
 assert('player collision resolves props and enemies', /function resolveWorldCollision\(pos\) \{[\s\S]*for \(const c of colliders\) resolveCylinderCollision\(pos, c\);[\s\S]*for \(const e of enemies\)/.test(html) && /player\.contactCooldown = Math\.max\(0, player\.contactCooldown - dt\);/.test(html));
 assert('skybox texture has clouds stars sun and moon', /function makeSkyboxTexture\(\)/.test(html) && /ctx\.ellipse/.test(html) && /for \(let i=0;i<180;i\+\+\)/.test(html) && /const moon = new THREE\.Mesh/.test(html));
-assert('FPS movement vectors follow mouse yaw', /function getLookMoveAxes\(\)/.test(html) && /-Math\.sin\(player\.yaw\)/.test(html) && /-Math\.cos\(player\.yaw\)/.test(html));
+assert('FPS movement vectors follow mouse yaw', /function getLookMoveAxes\(\)/.test(html) && /tmpFwd\.set\(-Math\.sin\(player\.yaw\)/.test(html) && /tmpRight\.set\(Math\.cos\(player\.yaw\)/.test(html));
 assert('tutorial enemy spawns along look-forward axis', /const \{ fwd: dir \} = getLookMoveAxes\(\);[\s\S]*addScaledVector\(dir, 22\)/.test(html));
 assert('shattered notes use shared low-poly geometry and expire', /const noteStemGeom = new THREE\.BoxGeometry\(0\.16, 1\.35, 0\.16\);/.test(html) && /const noteHeadGeom = new THREE\.OctahedronGeometry\(0\.42, 0\);/.test(html) && /const noteRingGeom = new THREE\.TorusGeometry\(0\.78, 0\.035, 4, 16\);/.test(html) && /life: 18/.test(html) && /if \(n\.life <= 0\)/.test(html));
 assert('enemy detune drops note before object removal can mutate position', /const dropPos = e\.pos\.clone\(\); removeEnemy\(e\);[\s\S]*spawnShatteredNote\(dropPos\)/.test(html));
@@ -36,8 +43,12 @@ assert('note collection retunes weapon and shows sparse lore', /player\.notes \+
 assert('radar renders note pickups separately from enemies', /for \(const n of notePickups\) \{[\s\S]*ctx\.fillStyle = '#fbbf24'; ctx\.fillRect/.test(html));
 assert('echo scars are chunk-local low-poly story glyphs', /const echoScarRingGeom = new THREE\.RingGeometry\(1\.35, 1\.72, 6\);/.test(html) && /const echoScarSlashGeom = new THREE\.BoxGeometry\(2\.35, 0\.055, 0\.18\);/.test(html) && /const scarCount = isMobile \? 2 : 3;/.test(html) && /chunkScars\.push\(scar\); echoScars\.push\(scar\);/.test(html));
 assert('echo scars are removed with streamed chunks', /return \{ object: group, count: pos\.length \/ 3, colliders: chunkColliders, scars: chunkScars \}/.test(html) && /for \(const s of chunk\.scars \|\| \[\]\) \{ const i = echoScars\.indexOf\(s\); if \(i >= 0\) echoScars\.splice\(i, 1\); \}/.test(html));
-assert('echo scars keep shared geometry alive during chunk cleanup', /ring\.userData\.sharedGeometry = true;/.test(html) && /slashA\.userData\.sharedGeometry = slashB\.userData\.sharedGeometry = true;/.test(html) && /if \(o\.geometry && !o\.userData\.sharedGeometry\) o\.geometry\.dispose\(\);/.test(html));
+assert('echo scars keep shared geometry alive during chunk cleanup', /ring\.userData\.sharedGeometry = true;/.test(html) && /slashA\.userData\.sharedGeometry = slashB\.userData\.sharedGeometry = true;/.test(html) && /if \(o\.geometry && !o\.userData\.sharedGeometry && !o\.geometry\.userData\.sharedGeometry\) o\.geometry\.dispose\(\);/.test(html));
 assert('echo scars trigger sparse memory subtitles and radar glyphs', /if \(!s\.seen && d2 < 7\.5 \* 7\.5\) \{[\s\S]*showMemorySubtitle\(s\.line\);[\s\S]*spawnPulse\(s\.pos, 0xc084fc/.test(html) && /for \(const s of echoScars\) \{[\s\S]*ctx\.strokeStyle = s\.seen \? '#a78bfa' : '#f0abfc'/.test(html));
+assert('bridge note echoes are pooled and bounded', /const BRIDGE_ECHO_POOL = isMobile \? 14 : 22;/.test(html) && /for \(let i = 0; i < BRIDGE_ECHO_POOL; i\+\+\)/.test(html) && /bridgeEchoPool\[bridgeEchoCursor\+\+ % bridgeEchoPool\.length\]/.test(html) && /function updateBridgeEchoes\(dt, now\)/.test(html));
+assert('bridge note echoes update without geometry churn', /function updateBridgeEchoes\(dt, now\) \{[\s\S]*for \(const g of bridgeEchoPool\)/.test(html) && !/new THREE\./.test(functionChunk('updateBridgeEchoes')));
+assert('hot player and enemy loops reuse temp vectors', /const wish = tmpWish\.set\(0, 0, 0\);/.test(html) && /const next = tmpNext\.copy\(player\.pos\)\.addScaledVector/.test(html) && /const to = tmpEnemyTo\.copy\(player\.pos\)\.sub\(e\.pos\)/.test(html) && !/for \(const e of \[\.\.\.enemies\]\)/.test(html));
+assert('damage overlay has no per-frame timeout churn', /function flashDamageOverlay\(seconds = 0\.08\)/.test(html) && /function updateDamageOverlay\(dt\)/.test(html) && /updateDamageOverlay\(dt\)/.test(html) && !/setTimeout\(\(\)=>hud\.damage/.test(html));
 
 // Formula sanity checks mirrored from the game for initial visibility expectations.
 function terrainHeight(x, z) { return -4 + Math.sin(x * 0.055) * 4 + Math.cos(z * 0.062) * 3 + Math.sin((x + z) * 0.031) * 2; }
