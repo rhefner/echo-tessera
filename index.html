@@ -7,8 +7,9 @@
   <meta name="theme-color" content="#030712" />
   <title>Gaussian Splat Shooter</title>
   <style>
+    :root { --app-height: 100dvh; }
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #030712; color: #dbeafe; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-    canvas { display: block; width: 100vw !important; height: 100dvh !important; touch-action: none; }
+    canvas { display: block; width: 100vw !important; height: var(--app-height) !important; touch-action: none; }
     #hud { position: fixed; inset: max(10px, env(safe-area-inset-top)) auto auto max(10px, env(safe-area-inset-left)); padding: 10px 12px; min-width: min(285px, calc(100vw - 24px)); border: 1px solid #38bdf855; border-radius: 12px; background: #020617bb; box-shadow: 0 0 30px #38bdf822; backdrop-filter: blur(8px); user-select: none; pointer-events: none; }
     #hud b { color: #67e8f9; }
     #hud .row { display: flex; justify-content: space-between; gap: 18px; line-height: 1.6; }
@@ -390,10 +391,18 @@ function frame(now) {
   hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }
-function resizeGame() { const w = innerWidth, h = (visualViewport && visualViewport.height) || innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); }
-addEventListener('resize', resizeGame); if (visualViewport) visualViewport.addEventListener('resize', resizeGame);
+function resizeGame() {
+  const viewport = visualViewport || window;
+  const w = Math.max(1, Math.floor(viewport.width || innerWidth));
+  const h = Math.max(1, Math.floor(viewport.height || innerHeight));
+  document.documentElement.style.setProperty('--app-height', `${h}px`);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+}
+addEventListener('resize', resizeGame); addEventListener('orientationchange', resizeGame); addEventListener('pageshow', resizeGame); if (visualViewport) visualViewport.addEventListener('resize', resizeGame);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); resizeGame(); } });
-updateChunks(); spawnEnemies(); requestAnimationFrame(frame);
+resizeGame(); updateChunks(); spawnEnemies(); requestAnimationFrame(frame);
 </script>
 </body>
 </html>
