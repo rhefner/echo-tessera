@@ -17,6 +17,9 @@ assert('radar updates every frame', /updateEnemyMarkers\(\); updateRadar\(\); hu
 assert('viewmodel is camera-relative and cheap', /camera\.add\(weaponGroup\); scene\.add\(camera\)/.test(html) && /BoxGeometry\(0\.12, 0\.12, 0\.72\)/.test(html) && /weaponBarrelMat = new THREE\.MeshBasicMaterial\(\{ color: 0x38bdf8, depthTest: false, depthWrite: false \}\)/.test(html));
 assert('fire triggers flash before ray damage', /triggerMuzzleFlash\(\);\n  beep\('fire'\); rayDamage/.test(html));
 assert('flash decay runs in frame loop', /updateBullets\(dt\); updatePulses\(dt\); updateWeapon\(dt\);/.test(html) && /if \(muzzleFlashLife <= 0\) muzzleFlash\.visible = false;/.test(html));
+assert('resonance bridges are chunk-local and disposable', /group\.add\(makeResonanceBridge\(cx, cz, 'x', seed\), makeResonanceBridge\(cx, cz, 'z', seed \+ 17\)\);[\s\S]*addShardLandmark\(group, cx, cz, seed\);[\s\S]*scene\.add\(group\)/.test(html) && /scene\.remove\(chunk\.object\); chunk\.object\.traverse\(o => \{ if \(o\.geometry\) o\.geometry\.dispose\(\); \}\)/.test(html));
+assert('bridge pulse uses shared material not per-frame geometry', /function updateWorldVfx\(now\) \{[\s\S]*bridgeDeckMaterial\.opacity/.test(html) && /updateWorldVfx\(now\); updateEnemyMarkers\(\); updateRadar\(\);/.test(html) && !/function updateWorldVfx[\s\S]*new THREE\.BoxGeometry/.test(html));
+assert('landmark geometry stays mobile low-poly', /new THREE\.ConeGeometry\(1\.05, h, 4\)/.test(html) && /for \(let i = 0; i < 16; i\+\+\)/.test(html));
 
 // Formula sanity checks mirrored from the game for initial visibility expectations.
 function terrainHeight(x, z) { return -4 + Math.sin(x * 0.055) * 4 + Math.cos(z * 0.062) * 3 + Math.sin((x + z) * 0.031) * 2; }

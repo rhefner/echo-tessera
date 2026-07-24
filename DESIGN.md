@@ -59,6 +59,9 @@ Implemented now:
 - Enemy silhouettes, screen-space markers, health bars.
 - Radar.
 - Muzzle flash, procedural audio, hold-to-fire.
+- Working title surfaced in browser/HUD as **Echo Tessera**.
+- Mobile-cheap **Resonance Bridges**: cyan glass decks plus glow beads between shard islands.
+- Per-island **Fractured Obelisk** landmarks with seeded stained-glass colors and glow rings.
 - Static and contract tests for mobile visibility/gameplay markers.
 
 ## Immediate creative backlog
@@ -105,3 +108,5 @@ Implemented now:
 ## Research notes
 
 Useful game-design principle from quick research: readable enemy design relies on distinct silhouettes, clear visual language, and telegraphed attacks. For this project that means: enemies cannot remain anonymous point clouds; each enemy type needs a simple mesh silhouette plus color/marker/behavior language.
+
+DeepSeek guidance 2026-07-24: prioritize low-poly resonance bridges and island landmarks over shader-heavy effects for the next visible pass. Accepted: use seeded fractured obelisks and pulsing cyan bridges to make chunks read as authored shard islands. Rejected/deferred: custom bridge shaders and point lights because the no-build Android path should avoid extra shader/debug complexity and mobile light cost for now.

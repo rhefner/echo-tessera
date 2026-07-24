@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#030712" />
-  <title>Gaussian Splat Shooter</title>
+  <title>Echo Tessera</title>
   <style>
     :root { --app-height: 100dvh; }
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #030712; color: #dbeafe; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -50,7 +50,7 @@
 </head>
 <body>
   <div id="hud">
-    <div class="row"><span><b>GAUSSIAN SPLAT SHOOTER</b></span><span id="lock">CLICK</span></div>
+    <div class="row"><span><b>ECHO TESSERA</b></span><span id="lock">CLICK</span></div>
     <div class="row"><span>health</span><span id="health">100</span></div>
     <div class="row"><span>score</span><span id="score">0</span></div>
     <div class="row"><span>best</span><span id="best">0</span></div>
@@ -67,7 +67,7 @@
     <div id="bestScore" class="scoreLine">best 0</div>
     <button id="restartBtn">TAP TO RESTART</button>
   </div>
-  <div id="help">Desktop: click + WASD/mouse · Mobile: left thumb moves, right thumb aims, hold FIRE, JUMP · solid cyan terrain + splats</div>
+  <div id="help">Desktop: click + WASD/mouse · Mobile: left thumb moves, right thumb aims, hold FIRE, JUMP · follow cyan resonance bridges</div>
   <canvas id="radar" width="92" height="92" aria-hidden="true"></canvas>
   <div id="touchControls" aria-hidden="true">
     <div id="moveStick" class="stick"><div id="moveNub" class="nub"></div></div>
@@ -211,6 +211,8 @@ function makePoints(positions, colors, sizes, opacities, material) {
 const terrainMeshMaterial = new THREE.MeshBasicMaterial({ color: 0x315f4a, transparent: true, opacity: isMobile ? 0.90 : 0.72, side: THREE.DoubleSide, wireframe: false });
 const terrainWireMaterial = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: isMobile ? 0.22 : 0.13, wireframe: true });
 const propMaterials = [0x6b3f2a, 0x7c5c36, 0x1f6f78, 0x5b6e35].map(c => new THREE.MeshBasicMaterial({ color: c }));
+const bridgeDeckMaterial = new THREE.MeshBasicMaterial({ color: 0x48f3ff, transparent: true, opacity: isMobile ? 0.34 : 0.26, depthWrite: false });
+const landmarkMaterials = [0x67e8f9, 0xf0abfc, 0xfbbf24, 0x34d399].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.88 }));
 const enemyBodyMaterial = new THREE.MeshBasicMaterial({ color: 0x7f1dff });
 const enemyCoreMaterial = new THREE.MeshBasicMaterial({ color: 0xff2d95 });
 
@@ -285,6 +287,51 @@ function makeTerrainMesh(cx, cz) {
   return group;
 }
 
+function makeResonanceBridge(cx, cz, axis, seed) {
+  // Echo Tessera art pass: each shard island now projects two cheap cyan glass
+  // causeways. They read as intentional level structure on Android without a
+  // navmesh or extra gameplay state: one translucent deck mesh + sparse glow splats.
+  const length = CHUNK * 0.86;
+  const centerX = cx * CHUNK + (axis === 'x' ? CHUNK * 0.24 : 0);
+  const centerZ = cz * CHUNK + (axis === 'z' ? CHUNK * 0.24 : 0);
+  const y = terrainHeight(centerX, centerZ) + 1.10;
+  const group = new THREE.Group(); group.name = `resonance-bridge-${axis}`;
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(axis === 'x' ? length : 1.15, 0.10, axis === 'z' ? length : 1.15), bridgeDeckMaterial);
+  deck.position.set(centerX, y, centerZ); group.add(deck);
+  const pos = [], col = [], size = [], opa = [];
+  const beads = isMobile ? 14 : 24;
+  for (let i = 0; i < beads; i++) {
+    const t = (i / (beads - 1) - 0.5) * length;
+    const wave = Math.sin(i * 0.95 + seed * 0.001) * 0.42;
+    const x = centerX + (axis === 'x' ? t : wave);
+    const z = centerZ + (axis === 'z' ? t : wave);
+    pos.push(x, y + 0.38 + Math.sin(i * 1.7) * 0.16, z);
+    col.push(0.38, 1.0, 0.96); size.push(isMobile ? 7.0 : 4.6); opa.push(0.74);
+  }
+  group.add(makePoints(pos, col, size, opa, glowMaterial));
+  return group;
+}
+function addShardLandmark(group, cx, cz, seed) {
+  // A tilted stained-glass obelisk gives each island a landmark silhouette so
+  // the terrain stops feeling like anonymous debug chunks.
+  const px = cx * CHUNK + (hash32(seed, 91, 1) - 0.5) * CHUNK * 0.32;
+  const pz = cz * CHUNK + (hash32(seed, 91, 2) - 0.5) * CHUNK * 0.32;
+  const h = 4.8 + hash32(seed, 91, 3) * (isMobile ? 2.8 : 4.2);
+  const mat = landmarkMaterials[Math.floor(hash32(seed, 91, 4) * landmarkMaterials.length) % landmarkMaterials.length];
+  const obelisk = new THREE.Mesh(new THREE.ConeGeometry(1.05, h, 4), mat);
+  obelisk.name = 'fractured-obelisk-landmark';
+  obelisk.position.set(px, terrainHeight(px, pz) + h * 0.5 + 0.2, pz);
+  obelisk.rotation.set(0.18 + hash32(seed, 91, 5) * 0.22, hash32(seed, 91, 6) * Math.PI * 2, -0.16);
+  group.add(obelisk);
+  const ringPos = [], ringCol = [], ringSize = [], ringOpa = [];
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2;
+    ringPos.push(px + Math.cos(a) * 2.0, terrainHeight(px, pz) + 0.34, pz + Math.sin(a) * 2.0);
+    ringCol.push(0.42, 1.0, 0.92); ringSize.push(isMobile ? 5.4 : 3.6); ringOpa.push(0.58);
+  }
+  group.add(makePoints(ringPos, ringCol, ringSize, ringOpa, glowMaterial));
+}
+
 const CHUNK = 42, RADIUS = isMobile ? 2 : 3;
 const START_BEACON_RADIUS = isMobile ? 2 : 1;
 const TERRAIN_SPLATS = isMobile ? 760 : 1100, SPIRES = isMobile ? 7 : 10, SPIRE_POINTS = isMobile ? 32 : 48, STAR_COUNT = isMobile ? 320 : 900, MAX_ENEMIES = isMobile ? 4 : 7;
@@ -339,6 +386,8 @@ function generateChunk(cx, cz) {
   const terrainMesh = makeTerrainMesh(cx, cz);
   const pts = makePoints(pos, col, size, opa, terrainMaterial);
   group.add(terrainMesh, pts);
+  group.add(makeResonanceBridge(cx, cz, 'x', seed), makeResonanceBridge(cx, cz, 'z', seed + 17));
+  addShardLandmark(group, cx, cz, seed);
   const propCount = isMobile ? 3 : 6;
   for (let p = 0; p < propCount; p++) {
     const px = cx * CHUNK + (hash32(seed, p, 50) - 0.5) * CHUNK * 0.72;
@@ -590,6 +639,10 @@ function updatePulses(dt) {
     if (p.life <= 0) { scene.remove(p.points); p.points.geometry.dispose(); pulses.splice(i,1); }
   }
 }
+function updateWorldVfx(now) {
+  // Shared material pulse keeps all resonance bridges alive-looking with one cheap value change.
+  bridgeDeckMaterial.opacity = (isMobile ? 0.28 : 0.22) + Math.sin(now * 0.0022) * 0.06;
+}
 
 function updateRadar() {
   const ctx = hud.radar.getContext('2d'), w = hud.radar.width, h = hud.radar.height, cx = w/2, cy = h/2;
@@ -621,7 +674,7 @@ function frame(now) {
     if (fpsValue < 40) applyRenderScale(renderScale - 0.05);
     else if (fpsValue > 52) applyRenderScale(renderScale + 0.03);
   }
-  updateEnemyMarkers(); updateRadar(); hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
+  updateWorldVfx(now); updateEnemyMarkers(); updateRadar(); hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 function resizeGame() {
