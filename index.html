@@ -673,7 +673,7 @@ let tutorialEnemySpawned = false;
 function spawnTutorialEnemy() {
   if (tutorialEnemySpawned) return;
   tutorialEnemySpawned = true;
-  const dir = new THREE.Vector3(Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+  const { fwd: dir } = getLookMoveAxes();
   const p = player.pos.clone().addScaledVector(dir, 22);
   enemies.push(makeEnemy(p.x, p.z, { hp: 160, speed: 3.2, tutorial: true }));
 }
@@ -746,9 +746,16 @@ function resolveWorldCollision(pos) {
   }
   return pos;
 }
+function getLookMoveAxes() {
+  // Typical FPS movement: W moves in the same horizontal direction the camera is
+  // looking after mouse/touch yaw changes. Three's positive-Y camera yaw means
+  // the horizontal forward vector is -sin(yaw), -cos(yaw), not +sin(yaw), -cos(yaw).
+  const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)).normalize();
+  const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)).normalize();
+  return { fwd, right };
+}
 function updatePlayer(dt) {
-  const fwd = new THREE.Vector3(Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-  const right = new THREE.Vector3(Math.cos(player.yaw), 0, Math.sin(player.yaw));
+  const { fwd, right } = getLookMoveAxes();
   const wish = new THREE.Vector3();
   if (keys.has('KeyW')) wish.add(fwd); if (keys.has('KeyS')) wish.sub(fwd); if (keys.has('KeyD')) wish.add(right); if (keys.has('KeyA')) wish.sub(right);
   if (isMobile && touch.move.id !== null) { smoothMove.x += (touch.move.x - smoothMove.x) * 0.30; smoothMove.y += (touch.move.y - smoothMove.y) * 0.30; wish.addScaledVector(fwd, -smoothMove.y); wish.addScaledVector(right, smoothMove.x); }

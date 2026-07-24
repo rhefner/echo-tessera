@@ -40,6 +40,7 @@ const checks = [
   ['procedural skybox with clouds and moon', /function makeSkyboxTexture\(\)/.test(html) && /ctx\.ellipse/.test(html) && /new THREE\.SphereGeometry\(520, 32, 16\)/.test(html) && /const moon = new THREE\.Mesh/.test(html)],
   ['chunk collider registration and disposal', /const colliders = \[\]/.test(html) && /chunkColliders\.push\(collider\); colliders\.push\(collider\);/.test(html) && /for \(const c of chunk\.colliders \|\| \[\]\)/.test(html)],
   ['player physics and cylinder collision', /const PLAYER_RADIUS = 1\.0, PLAYER_HEIGHT = 2\.4;/.test(html) && /function resolveCylinderCollision\(pos, collider/.test(html) && /function resolveWorldCollision\(pos\)/.test(html) && /player\.contactCooldown/.test(html)],
+  ['typical FPS mouse look drives movement axes', /function getLookMoveAxes\(\)/.test(html) && /new THREE\.Vector3\(-Math\.sin\(player\.yaw\), 0, -Math\.cos\(player\.yaw\)\)/.test(html) && /new THREE\.Vector3\(Math\.cos\(player\.yaw\), 0, -Math\.sin\(player\.yaw\)\)/.test(html) && /const \{ fwd, right \} = getLookMoveAxes\(\)/.test(html)],
   ['shattered notes pickup HUD loop', /id="notes"/.test(html) && /const notePickups = \[\]/.test(html) && /function spawnShatteredNote\(center\)/.test(html) && /function collectShatteredNote\(n\)/.test(html) && /hud\.notes\.textContent/.test(html)],
   ['memory subtitles after note collection', /id="memorySubtitle"/.test(html) && /const memoryLines = \[/.test(html) && /function showMemorySubtitle\(text\)/.test(html) && /updateMemorySubtitle\(dt\)/.test(html)]
 ];
