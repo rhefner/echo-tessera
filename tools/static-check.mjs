@@ -8,6 +8,7 @@ const checks = [
   ['android viewport resize hardening', /--app-height/.test(html) && /orientationchange/.test(html) && /renderer\.setSize\(w, h, false\)/.test(html)],
   ['touch controls', /id="touchControls"/.test(html) && /function bindTouch\(\)/.test(html)],
   ['visible terrain mesh fallback', /makeTerrainMesh\(cx, cz\)/.test(html) && /terrainMeshMaterial/.test(html)],
+  ['mobile skips terrain wire overlay', /if \(!isMobile\) group\.add\(new THREE\.Mesh\(geom\.clone\(\), terrainWireMaterial\)\)/.test(html)],
   ['enemy weapon loop', /function fire\(\)/.test(html) && /function spawnEnemies\(\)/.test(html)]
 ];
 const failed = checks.filter(([, ok]) => !ok);

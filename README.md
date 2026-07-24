@@ -10,6 +10,7 @@ A no-build browser prototype generated with DeepSeek V4 Flash running on the DGX
 - Android/mobile controls: left thumb movement, right thumb look, FIRE and JUMP buttons.
 - Mobile-safe viewport/CSS: no zoom, no scroll/bounce, safe-area handling, dynamic viewport resize.
 - Mobile performance path: lower pixel ratio, chunk radius, terrain splats, spire detail, stars, and enemy count on coarse-pointer/Android devices.
+- Mobile terrain path skips the decorative wireframe overlay to save one draw call per streamed chunk while keeping the solid cyan terrain visible.
 - Android Chrome render scale is capped at 0.85x and exposed in the HUD as `fps / scale` for quick field debugging.
 - Android viewport hardening: visualViewport/orientation/pageshow resize handling keeps touch hit areas and FOV aligned after rotation or browser toolbar changes.
 - Splat-pulse rifle: click/tap to fire, ray damage, glowing impact pulses.

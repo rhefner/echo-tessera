@@ -158,7 +158,9 @@ function makeTerrainMesh(cx, cz) {
   geom.setIndex(indices); geom.computeVertexNormals();
   const group = new THREE.Group();
   group.add(new THREE.Mesh(geom, terrainMeshMaterial));
-  group.add(new THREE.Mesh(geom.clone(), terrainWireMaterial));
+  // Mobile fill/draw-call budget matters more than the decorative wire overlay.
+  // Keep the cyan mesh visible, but skip the second terrain draw per chunk on Android/coarse pointers.
+  if (!isMobile) group.add(new THREE.Mesh(geom.clone(), terrainWireMaterial));
   return group;
 }
 
