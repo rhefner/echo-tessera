@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#030712" />
+  <title>Gaussian Splat Shooter</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #030712; color: #dbeafe; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    canvas { display: block; width: 100vw !important; height: 100dvh !important; touch-action: none; }
+    #hud { position: fixed; inset: max(10px, env(safe-area-inset-top)) auto auto max(10px, env(safe-area-inset-left)); padding: 10px 12px; min-width: min(285px, calc(100vw - 24px)); border: 1px solid #38bdf855; border-radius: 12px; background: #020617bb; box-shadow: 0 0 30px #38bdf822; backdrop-filter: blur(8px); user-select: none; pointer-events: none; }
+    #hud b { color: #67e8f9; }
+    #hud .row { display: flex; justify-content: space-between; gap: 18px; line-height: 1.6; }
+    #help { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 10px 14px; border: 1px solid #a78bfa66; border-radius: 999px; background: #020617cc; color: #ede9fe; user-select: none; }
+    #crosshair { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); pointer-events: none; }
+    #crosshair:before, #crosshair:after { content: ""; position: absolute; background: #e0f2fe; box-shadow: 0 0 8px #22d3ee; }
+    #crosshair:before { left: 10px; top: 0; width: 2px; height: 22px; }
+    #crosshair:after { left: 0; top: 10px; width: 22px; height: 2px; }
+    #damage { position: fixed; inset: 0; background: radial-gradient(circle, transparent 52%, #ef444455); opacity: 0; pointer-events: none; transition: opacity 120ms; }
+    #touchControls { position: fixed; inset: 0; pointer-events: none; display: none; }
+    .stick { position: absolute; width: 138px; height: 138px; border: 1px solid #67e8f966; border-radius: 50%; background: #02061766; box-shadow: inset 0 0 25px #38bdf822; }
+    #moveStick { left: max(18px, env(safe-area-inset-left)); bottom: max(28px, env(safe-area-inset-bottom)); }
+    #lookStick { right: max(18px, env(safe-area-inset-right)); bottom: max(28px, env(safe-area-inset-bottom)); }
+    .nub { position: absolute; left: 49px; top: 49px; width: 40px; height: 40px; border-radius: 50%; background: #67e8f9cc; box-shadow: 0 0 18px #22d3ee; transform: translate(0,0); }
+    .touchBtn { position: absolute; pointer-events: auto; width: 70px; height: 70px; border: 1px solid #f0abfc88; border-radius: 50%; background: #581c87aa; color: white; font-weight: 800; }
+    #fireBtn { right: max(28px, env(safe-area-inset-right)); bottom: calc(max(28px, env(safe-area-inset-bottom)) + 152px); }
+    #jumpBtn { right: calc(max(28px, env(safe-area-inset-right)) + 82px); bottom: calc(max(28px, env(safe-area-inset-bottom)) + 130px); }
+    @media (pointer: coarse), (max-width: 800px) {
+      #touchControls { display: block; }
+      #hud { font-size: 12px; max-width: 48vw; }
+      #hud .row { gap: 8px; line-height: 1.45; }
+      #help { font-size: 12px; width: calc(100vw - 28px); text-align: center; border-radius: 14px; padding: 8px; }
+      #crosshair { width: 18px; height: 18px; }
+      #crosshair:before { left: 8px; height: 18px; }
+      #crosshair:after { top: 8px; width: 18px; }
+    }
+    @media (max-height: 430px) { #hud { font-size: 11px; } #help { display: none; } .stick { width: 112px; height: 112px; } .nub { left: 39px; top: 39px; width: 34px; height: 34px; } }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div class="row"><span><b>GAUSSIAN SPLAT SHOOTER</b></span><span id="lock">CLICK</span></div>
+    <div class="row"><span>health</span><span id="health">100</span></div>
+    <div class="row"><span>score</span><span id="score">0</span></div>
+    <div class="row"><span>chunks / splats</span><span id="chunks">0 / 0</span></div>
+    <div class="row"><span>enemies</span><span id="enemies">0</span></div>
+  </div>
+  <div id="crosshair"></div>
+  <div id="damage"></div>
+  <div id="help">Desktop: click + WASD/mouse · Mobile: left thumb moves, right thumb aims, FIRE/JUMP · solid cyan terrain + splats</div>
+  <div id="touchControls" aria-hidden="true">
+    <div id="moveStick" class="stick"><div id="moveNub" class="nub"></div></div>
+    <div id="lookStick" class="stick"><div id="lookNub" class="nub"></div></div>
+    <button id="fireBtn" class="touchBtn">FIRE</button>
+    <button id="jumpBtn" class="touchBtn">JUMP</button>
+  </div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 850);
+const isMobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+scene.fog = new THREE.FogExp2(0x06101f, isMobile ? 0.0045 : 0.010);
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isMobile ? 1.0 : 1.6));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x030712);
+document.body.appendChild(renderer.domElement);
+
+const hud = {
+  health: document.getElementById('health'), score: document.getElementById('score'),
+  chunks: document.getElementById('chunks'), enemies: document.getElementById('enemies'),
+  lock: document.getElementById('lock'), damage: document.getElementById('damage'),
+  moveNub: document.getElementById('moveNub'), lookNub: document.getElementById('lookNub'),
+  fireBtn: document.getElementById('fireBtn'), jumpBtn: document.getElementById('jumpBtn')
+};
+
+const splatVertex = `
+attribute float size;
+attribute float opacity;
+attribute vec3 color;
+varying vec3 vColor;
+varying float vOpacity;
+void main(){
+  vColor = color;
+  vOpacity = opacity;
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_PointSize = clamp(size * (360.0 / max(0.001, -mv.z)), 2.0, 120.0);
+  gl_Position = projectionMatrix * mv;
+}`;
+const splatFragment = `
+precision highp float;
+varying vec3 vColor;
+varying float vOpacity;
+void main(){
+  vec2 p = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(p,p);
+  if(r2 > 1.0) discard;
+  float g = exp(-4.25 * r2);
+  gl_FragColor = vec4(vColor * (0.65 + g * 1.85), max(g * vOpacity, g * 0.22));
+}`;
+function makeSplatMaterial({ additive = false } = {}) {
+  return new THREE.ShaderMaterial({
+    vertexShader: splatVertex, fragmentShader: splatFragment,
+    transparent: true, depthWrite: false,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    vertexColors: true
+  });
+}
+const terrainMaterial = makeSplatMaterial();
+const glowMaterial = makeSplatMaterial({ additive: true });
+
+function hash32(a, b, c = 0) {
+  let x = (a * 374761393 + b * 668265263 + c * 2147483647) | 0;
+  x = (x ^ (x >>> 13)) * 1274126177;
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967295;
+}
+function noise(x, z) {
+  return Math.sin(x * 0.055) * 4 + Math.cos(z * 0.062) * 3 + Math.sin((x + z) * 0.031) * 2;
+}
+function terrainHeight(x, z) { return -4 + noise(x, z); }
+function addAttr(geom, name, arr, itemSize) { geom.setAttribute(name, new THREE.BufferAttribute(new Float32Array(arr), itemSize)); }
+function makePoints(positions, colors, sizes, opacities, material) {
+  const geom = new THREE.BufferGeometry();
+  addAttr(geom, 'position', positions, 3);
+  addAttr(geom, 'color', colors, 3);
+  addAttr(geom, 'size', sizes, 1);
+  addAttr(geom, 'opacity', opacities, 1);
+  return new THREE.Points(geom, material);
+}
+
+const terrainMeshMaterial = new THREE.MeshBasicMaterial({ color: 0x164e63, transparent: true, opacity: isMobile ? 0.72 : 0.46, side: THREE.DoubleSide, wireframe: false });
+const terrainWireMaterial = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: isMobile ? 0.22 : 0.13, wireframe: true });
+function makeTerrainMesh(cx, cz) {
+  const seg = isMobile ? 16 : 22;
+  const verts = [], indices = [];
+  for (let iz = 0; iz <= seg; iz++) for (let ix = 0; ix <= seg; ix++) {
+    const x = cx * CHUNK + (ix / seg - 0.5) * CHUNK;
+    const z = cz * CHUNK + (iz / seg - 0.5) * CHUNK;
+    verts.push(x, terrainHeight(x, z) - 0.18, z);
+  }
+  for (let iz = 0; iz < seg; iz++) for (let ix = 0; ix < seg; ix++) {
+    const a = iz * (seg + 1) + ix, b = a + 1, c = a + seg + 1, d = c + 1;
+    indices.push(a, c, b, b, c, d);
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts), 3));
+  geom.setIndex(indices); geom.computeVertexNormals();
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(geom, terrainMeshMaterial));
+  group.add(new THREE.Mesh(geom.clone(), terrainWireMaterial));
+  return group;
+}
+
+const CHUNK = 42, RADIUS = isMobile ? 2 : 3;
+const TERRAIN_SPLATS = isMobile ? 760 : 1100, SPIRES = isMobile ? 7 : 10, SPIRE_POINTS = isMobile ? 32 : 48, STAR_COUNT = isMobile ? 320 : 900, MAX_ENEMIES = isMobile ? 4 : 7;
+const chunks = new Map();
+let totalSplats = 0;
+function generateChunk(cx, cz) {
+  const pos = [], col = [], size = [], opa = [];
+  const seed = Math.floor(hash32(cx, cz) * 1e6);
+  for (let i = 0; i < TERRAIN_SPLATS; i++) {
+    const rx = hash32(seed, i, 1), rz = hash32(seed, i, 2), ry = hash32(seed, i, 3);
+    const x = cx * CHUNK + (rx - 0.5) * CHUNK;
+    const z = cz * CHUNK + (rz - 0.5) * CHUNK;
+    const h = terrainHeight(x, z);
+    const layer = Math.pow(ry, isMobile ? 4.6 : 3.0) * (isMobile ? 3.2 : 6.0);
+    const y = h + 0.45 - layer + (hash32(seed, i, 4) - 0.5) * (isMobile ? 0.55 : 0.9);
+    pos.push(x, y, z);
+    const biome = Math.sin(cx * 2.4 + cz * 1.7);
+    const dust = 0.76 + hash32(seed, i, 5) * 0.24;
+    const r = biome > 0 ? 0.10 + layer * 0.015 : 0.18 + layer * 0.010;
+    const g = biome > 0 ? 0.42 + dust * 0.20 : 0.24 + dust * 0.14;
+    const b = biome > 0 ? 0.52 + dust * 0.25 : 0.70 + dust * 0.22;
+    col.push(r, g, b);
+    size.push((isMobile ? 2.8 : 1.8) + hash32(seed, i, 6) * (isMobile ? 4.2 : 3.0));
+    opa.push((isMobile ? 0.62 : 0.46) + hash32(seed, i, 7) * 0.32);
+  }
+  // crystalline gaussian spires / cover
+  for (let s = 0; s < SPIRES; s++) {
+    const sx = cx * CHUNK + (hash32(seed, s, 8) - 0.5) * CHUNK;
+    const sz = cz * CHUNK + (hash32(seed, s, 9) - 0.5) * CHUNK;
+    const base = terrainHeight(sx, sz);
+    const height = 5 + hash32(seed, s, 10) * 18;
+    for (let j = 0; j < SPIRE_POINTS; j++) {
+      const a = hash32(seed + s, j, 11) * Math.PI * 2;
+      const rad = (1 - j / SPIRE_POINTS) * (1.8 + hash32(seed, s, 12) * 3.2) * Math.sqrt(hash32(seed, j, 13));
+      const y = base + (j / SPIRE_POINTS) * height;
+      pos.push(sx + Math.cos(a) * rad, y, sz + Math.sin(a) * rad);
+      col.push(0.20, 0.92 - j / (SPIRE_POINTS * 2.2), 1.0);
+      size.push((isMobile ? 5.2 : 3.2) + hash32(seed, j, 14) * 6.2);
+      opa.push(isMobile ? 0.72 : 0.52);
+    }
+  }
+  // bright surface trail and near-start beacons make generation obvious immediately, especially on mobile
+  if (Math.abs(cx) <= 1 && Math.abs(cz) <= 1) {
+    for (let k = 0; k < 90; k++) {
+      const a = k * 0.42 + cx + cz, rr = 6 + (k % 30) * 0.72;
+      const x = cx * CHUNK + Math.cos(a) * rr, z = cz * CHUNK + Math.sin(a) * rr, y = terrainHeight(x, z) + 0.9;
+      pos.push(x, y, z); col.push(0.45, 1.0, 0.92); size.push(isMobile ? 6.5 : 4.5); opa.push(0.82);
+    }
+  }
+  const group = new THREE.Group();
+  const terrainMesh = makeTerrainMesh(cx, cz);
+  const pts = makePoints(pos, col, size, opa, terrainMaterial);
+  group.add(terrainMesh, pts);
+  scene.add(group);
+  totalSplats += pos.length / 3;
+  return { object: group, count: pos.length / 3 };
+}
+function updateChunks() {
+  const pcx = Math.floor(player.pos.x / CHUNK), pcz = Math.floor(player.pos.z / CHUNK);
+  const needed = new Set();
+  for (let dz = -RADIUS; dz <= RADIUS; dz++) for (let dx = -RADIUS; dx <= RADIUS; dx++) {
+    if (dx * dx + dz * dz > RADIUS * RADIUS + 1) continue;
+    const key = `${pcx + dx},${pcz + dz}`; needed.add(key);
+    if (!chunks.has(key)) chunks.set(key, generateChunk(pcx + dx, pcz + dz));
+  }
+  for (const [key, chunk] of chunks) if (!needed.has(key)) {
+    totalSplats -= chunk.count; scene.remove(chunk.object); chunk.object.traverse(o => { if (o.geometry) o.geometry.dispose(); }); chunks.delete(key);
+  }
+}
+
+const player = { pos: new THREE.Vector3(0, terrainHeight(0,0) + 3.2, 0), vel: new THREE.Vector3(), yaw: 0, pitch: isMobile ? 0.52 : 0.36, health: 100, score: 0 };
+const keys = new Set();
+document.addEventListener('keydown', e => keys.add(e.code));
+document.addEventListener('keyup', e => keys.delete(e.code));
+document.body.addEventListener('click', e => { if (isMobile || e.target.closest('.touchBtn')) return; if (document.pointerLockElement !== document.body) document.body.requestPointerLock(); else fire(); });
+document.addEventListener('pointerlockchange', () => hud.lock.textContent = document.pointerLockElement === document.body ? 'LOCKED' : (isMobile ? 'TOUCH' : 'CLICK'));
+hud.lock.textContent = isMobile ? 'TOUCH' : 'CLICK';
+document.addEventListener('mousemove', e => {
+  if (document.pointerLockElement !== document.body) return;
+  player.yaw -= e.movementX * 0.0022;
+  player.pitch = THREE.MathUtils.clamp(player.pitch - e.movementY * 0.0020, -1.25, 1.25);
+});
+
+const touch = {
+  move: { id: null, x: 0, y: 0 },
+  look: { id: null, x: 0, y: 0, lastX: 0, lastY: 0 },
+  jump: false
+};
+function clampStick(v) { return THREE.MathUtils.clamp(v / 56, -1, 1); }
+function setNub(el, x, y) { el.style.transform = `translate(${THREE.MathUtils.clamp(x, -48, 48)}px, ${THREE.MathUtils.clamp(y, -48, 48)}px)`; }
+function resetTouchSide(side) {
+  if (side === 'move') { touch.move = { id: null, x: 0, y: 0 }; setNub(hud.moveNub, 0, 0); }
+  if (side === 'look') { touch.look = { id: null, x: 0, y: 0, lastX: 0, lastY: 0 }; setNub(hud.lookNub, 0, 0); }
+}
+function bindTouch() {
+  const canvas = renderer.domElement;
+  const opts = { passive: false };
+  canvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.clientX < innerWidth * 0.5 && touch.move.id === null) touch.move = { id: t.identifier, x: 0, y: 0, startX: t.clientX, startY: t.clientY };
+      else if (touch.look.id === null) touch.look = { id: t.identifier, x: 0, y: 0, lastX: t.clientX, lastY: t.clientY };
+    }
+  }, opts);
+  canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === touch.move.id) {
+        const dx = t.clientX - touch.move.startX, dy = t.clientY - touch.move.startY;
+        touch.move.x = clampStick(dx); touch.move.y = clampStick(dy); setNub(hud.moveNub, dx, dy);
+      } else if (t.identifier === touch.look.id) {
+        const dx = t.clientX - touch.look.lastX, dy = t.clientY - touch.look.lastY;
+        player.yaw -= dx * 0.0042; player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0038, -1.25, 1.25);
+        touch.look.lastX = t.clientX; touch.look.lastY = t.clientY; touch.look.x += dx; touch.look.y += dy; setNub(hud.lookNub, touch.look.x * .45, touch.look.y * .45);
+      }
+    }
+  }, opts);
+  for (const type of ['touchend','touchcancel']) canvas.addEventListener(type, e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) { if (t.identifier === touch.move.id) resetTouchSide('move'); if (t.identifier === touch.look.id) resetTouchSide('look'); }
+  }, opts);
+  hud.fireBtn.addEventListener('touchstart', e => { e.preventDefault(); fire(); }, opts);
+  hud.jumpBtn.addEventListener('touchstart', e => { e.preventDefault(); touch.jump = true; }, opts);
+  hud.jumpBtn.addEventListener('touchend', e => { e.preventDefault(); touch.jump = false; }, opts);
+  document.addEventListener('touchmove', e => e.preventDefault(), opts);
+}
+if (isMobile) bindTouch();
+
+
+const bullets = [];
+function fire() {
+  const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
+  const origin = player.pos.clone().add(new THREE.Vector3(0, 0.55, 0));
+  const geom = new THREE.SphereGeometry(0.12, 10, 8);
+  const mat = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
+  const mesh = new THREE.Mesh(geom, mat); mesh.position.copy(origin); scene.add(mesh);
+  bullets.push({ mesh, dir, life: 1.15, hit: false });
+  rayDamage(origin, dir);
+}
+function rayDamage(origin, dir) {
+  let best = null, bestD = 999;
+  for (const e of enemies) {
+    const to = e.pos.clone().sub(origin); const d = to.dot(dir);
+    if (d < 0 || d > 130) continue;
+    const miss = to.addScaledVector(dir, -d).length();
+    if (miss < e.radius && d < bestD) { best = e; bestD = d; }
+  }
+  if (best) {
+    best.hp -= 34; spawnPulse(best.pos, 0xff4de3, 32);
+    if (best.hp <= 0) killEnemy(best);
+  }
+}
+function spawnPulse(center, hex, n) {
+  const pos=[], col=[], size=[], opa=[]; const c = new THREE.Color(hex);
+  for (let i=0;i<n;i++) {
+    const v = new THREE.Vector3(hash32(i,1)-.5, hash32(i,2)-.5, hash32(i,3)-.5).normalize().multiplyScalar(hash32(i,4)*2.8);
+    pos.push(center.x+v.x, center.y+v.y, center.z+v.z); col.push(c.r,c.g,c.b); size.push(4+hash32(i,5)*7); opa.push(.72);
+  }
+  const pts = makePoints(pos,col,size,opa,glowMaterial); scene.add(pts);
+  setTimeout(()=>{scene.remove(pts); pts.geometry.dispose();}, 220);
+}
+
+const enemies = [];
+function makeEnemy(x,z) {
+  const pos=[], col=[], size=[], opa=[];
+  const base = new THREE.Vector3(x, terrainHeight(x,z) + 2.4, z);
+  for (let i=0;i<96;i++) {
+    const a = hash32(i,31)*Math.PI*2, r = Math.pow(hash32(i,32), .55)*1.8, y = (hash32(i,33)-.45)*2.8;
+    pos.push(Math.cos(a)*r, y, Math.sin(a)*r);
+    col.push(1.0, 0.18 + hash32(i,34)*0.42, 0.92);
+    size.push((isMobile ? 5.5 : 3.4) + hash32(i,35)*7.6); opa.push(isMobile ? .82 : .66);
+  }
+  const points = makePoints(pos,col,size,opa,glowMaterial); points.position.copy(base); scene.add(points);
+  return { object: points, pos: base, hp: 100, radius: 2.8, speed: 5 + Math.random()*2 };
+}
+function spawnEnemies() {
+  while (enemies.length < MAX_ENEMIES) {
+    const a = Math.random()*Math.PI*2, d = (isMobile ? 24 : 35) + Math.random()*(isMobile ? 46 : 80);
+    enemies.push(makeEnemy(player.pos.x + Math.cos(a)*d, player.pos.z + Math.sin(a)*d));
+  }
+}
+function killEnemy(e) {
+  const idx = enemies.indexOf(e); if (idx >= 0) enemies.splice(idx, 1);
+  scene.remove(e.object); e.object.geometry.dispose(); player.score += 100; spawnPulse(e.pos, 0x67e8f9, 58);
+}
+
+const starPos=[], starCol=[], starSize=[], starOpa=[];
+for(let i=0;i<STAR_COUNT;i++) { const a=hash32(i,71)*Math.PI*2, d=200+hash32(i,72)*480, y=45+hash32(i,73)*155; starPos.push(Math.cos(a)*d,y,Math.sin(a)*d); starCol.push(.35,.65,1); starSize.push(1+hash32(i,74)*3); starOpa.push(.32); }
+scene.add(makePoints(starPos, starCol, starSize, starOpa, glowMaterial));
+scene.add(new THREE.HemisphereLight(0x8fdcff, 0x09031a, 1.2));
+
+function updatePlayer(dt) {
+  const fwd = new THREE.Vector3(Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+  const right = new THREE.Vector3(Math.cos(player.yaw), 0, Math.sin(player.yaw));
+  const wish = new THREE.Vector3();
+  if (keys.has('KeyW')) wish.add(fwd); if (keys.has('KeyS')) wish.sub(fwd); if (keys.has('KeyD')) wish.add(right); if (keys.has('KeyA')) wish.sub(right);
+  if (isMobile && touch.move.id !== null) { wish.addScaledVector(fwd, -touch.move.y); wish.addScaledVector(right, touch.move.x); }
+  if (wish.lengthSq()) wish.normalize().multiplyScalar((keys.has('ShiftLeft') || (isMobile && Math.hypot(touch.move.x, touch.move.y) > .82)) ? 22 : 13);
+  player.vel.x = THREE.MathUtils.damp(player.vel.x, wish.x, 8, dt); player.vel.z = THREE.MathUtils.damp(player.vel.z, wish.z, 8, dt);
+  player.vel.y -= 28 * dt;
+  player.pos.addScaledVector(player.vel, dt);
+  const ground = terrainHeight(player.pos.x, player.pos.z) + 2.4;
+  if (player.pos.y < ground) { player.pos.y = ground; player.vel.y = 0; if (keys.has('Space') || touch.jump) { player.vel.y = 11; touch.jump = false; } }
+  camera.position.copy(player.pos).add(new THREE.Vector3(0, .65, 0));
+  camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+}
+function updateEnemies(dt) {
+  for (const e of [...enemies]) {
+    const to = player.pos.clone().sub(e.pos); const dist = to.length(); to.y = 0; if (to.lengthSq()) to.normalize();
+    e.pos.addScaledVector(to, e.speed * dt); e.pos.y = THREE.MathUtils.damp(e.pos.y, terrainHeight(e.pos.x,e.pos.z)+2.3+Math.sin(performance.now()/280+e.speed)*.8, 4, dt);
+    e.object.position.copy(e.pos); e.object.rotation.y += dt * 1.2;
+    if (dist < 3.2) { player.health = Math.max(0, player.health - 26*dt); hud.damage.style.opacity = .9; setTimeout(()=>hud.damage.style.opacity=0, 80); }
+    if (dist > 210) killEnemy(e);
+  }
+}
+function updateBullets(dt) {
+  for (let i=bullets.length-1; i>=0; i--) {
+    const b = bullets[i]; b.life -= dt; b.mesh.position.addScaledVector(b.dir, 92*dt);
+    if (b.life <= 0) { scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); bullets.splice(i,1); }
+  }
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.033, (now-last)/1000); last = now;
+  updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt);
+  if (player.health <= 0) { player.health = 100; player.pos.set(0, terrainHeight(0,0)+3, 0); player.score = Math.max(0, player.score - 250); spawnPulse(player.pos, 0xff2222, 80); }
+  hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length;
+  renderer.render(scene, camera); requestAnimationFrame(frame);
+}
+function resizeGame() { const w = innerWidth, h = (visualViewport && visualViewport.height) || innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); }
+addEventListener('resize', resizeGame); if (visualViewport) visualViewport.addEventListener('resize', resizeGame);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); resizeGame(); } });
+updateChunks(); spawnEnemies(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
