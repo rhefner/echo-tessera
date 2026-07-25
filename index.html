@@ -702,6 +702,7 @@ function makeTesseraPulseSlot() {
 const tesseraPulsePool = Array.from({ length: TESSERA_PULSE_POOL }, makeTesseraPulseSlot);
 const notePickups = [];
 const NOTE_PICKUP_POOL = isMobile ? 10 : 16;
+const NOTE_COLLECT_RADIUS = isMobile ? 3.8 : 3.4, NOTE_MAGNET_RADIUS = isMobile ? 14 : 11;
 let notePickupCursor = 0;
 const notePickupPool = [];
 for (let i = 0; i < NOTE_PICKUP_POOL; i++) {
@@ -910,7 +911,12 @@ function updateShatteredNotes(dt, now) {
     n.object.position.y = n.baseY + Math.sin(now * 0.003 + n.phase) * 0.34;
     n.object.rotation.y += dt * 1.9; n.ring.rotation.z -= dt * 2.6;
     const d = n.object.position.distanceTo(player.pos);
-    if (d < 3.0) { collectShatteredNote(n); continue; }
+    if (d < NOTE_MAGNET_RADIUS) {
+      const pull = (1 - d / NOTE_MAGNET_RADIUS) * (isMobile ? 42 : 34);
+      n.object.position.addScaledVector(tmpDropPos.copy(player.pos).sub(n.object.position).normalize(), pull * dt);
+      n.baseY = THREE.MathUtils.damp(n.baseY, player.pos.y + 0.45, 9, dt);
+    }
+    if (d < NOTE_COLLECT_RADIUS) { collectShatteredNote(n); continue; }
     if (n.life <= 0) releaseShatteredNote(n);
   }
 }
