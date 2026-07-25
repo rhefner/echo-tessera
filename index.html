@@ -985,11 +985,12 @@ const gateCore = new THREE.Mesh(shardBeaconGeom, gateMaterial); gateCore.name = 
 const gateRing = new THREE.Mesh(shardBeaconRingGeom, gateRingMaterial); gateRing.name = 'resonance-gate-ring'; gateRing.userData.sharedGeometry = true; gateRing.rotation.x = Math.PI * 0.5;
 resonanceGate.add(gateCore, gateRing); scene.add(resonanceGate);
 function updateResonanceGate(now) {
-  const gate = getGateTarget(tmpGateTarget), open = player.chorusTimer > 0;
-  resonanceGate.position.copy(gate); resonanceGate.scale.setScalar((open ? 1.65 : 1.16) + Math.sin(now * 0.004) * 0.12);
-  gateCore.rotation.y += 0.012; gateRing.rotation.z += open ? 0.045 : 0.018;
+  const gate = getGateTarget(tmpGateTarget), open = player.chorusTimer > 0, fill = player.chorus / 5;
+  resonanceGate.position.copy(gate); resonanceGate.scale.setScalar((open ? 1.65 : 1.10 + fill * 0.46) + Math.sin(now * 0.004) * 0.12);
+  gateCore.scale.setScalar(1 + fill * 0.26); gateRing.scale.setScalar(1 + fill * 0.62);
+  gateCore.rotation.y += 0.012 + fill * 0.010; gateRing.rotation.z += open ? 0.045 : 0.018 + fill * 0.018;
   gateMaterial.color.setHex(open ? 0x34d399 : 0xfbbf24); gateRingMaterial.color.setHex(open ? 0x67e8f9 : 0xfbbf24);
-  gateMaterial.opacity = open ? 1.0 : 0.86; gateRingMaterial.opacity = open ? 0.82 : 0.58;
+  gateMaterial.opacity = open ? 1.0 : 0.78 + fill * 0.16; gateRingMaterial.opacity = open ? 0.82 : 0.48 + fill * 0.22;
 }
 let markerLast = 0;
 function updateEnemyMarkers(now) {
