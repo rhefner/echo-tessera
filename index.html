@@ -363,8 +363,6 @@ function updateWeapon(dt) {
   }
 }
 function makeTerrainMesh(cx, cz) {
-  // DeepSeek mobile pass: keep the solid terrain fallback, but cut Android/coarse-pointer
-  // terrain mesh density. Splats carry the visual detail; fewer mesh triangles stabilize FPS.
   const seg = isMobile ? 10 : 22;
   const verts = [], indices = [];
   for (let iz = 0; iz <= seg; iz++) for (let ix = 0; ix <= seg; ix++) {
@@ -384,16 +382,11 @@ function makeTerrainMesh(cx, cz) {
   geom.setIndex(indices); geom.computeVertexNormals();
   const group = new THREE.Group();
   group.add(new THREE.Mesh(geom, terrainMeshMaterial));
-  // Mobile fill/draw-call budget matters more than the decorative wire overlay.
-  // Keep the cyan mesh visible, but skip the second terrain draw per chunk on Android/coarse pointers.
   if (!isMobile) group.add(new THREE.Mesh(geom.clone(), terrainWireMaterial));
   return group;
 }
 
 function makeResonanceBridge(cx, cz, axis, seed) {
-  // Echo Tessera art pass: each shard island now projects two cheap cyan glass
-  // causeways. They read as intentional level structure on Android without a
-  // navmesh or extra gameplay state: one translucent deck mesh + sparse glow splats.
   const length = CHUNK * 0.86;
   const centerX = cx * CHUNK + (axis === 'x' ? CHUNK * 0.24 : 0);
   const centerZ = cz * CHUNK + (axis === 'z' ? CHUNK * 0.24 : 0);
@@ -418,8 +411,6 @@ function makeResonanceBridge(cx, cz, axis, seed) {
   return group;
 }
 function addShardLandmark(group, cx, cz, seed) {
-  // A tilted stained-glass obelisk gives each island a landmark silhouette so
-  // the terrain stops feeling like anonymous debug chunks.
   const px = cx * CHUNK + (hash32(seed, 91, 1) - 0.5) * CHUNK * 0.32;
   const pz = cz * CHUNK + (hash32(seed, 91, 2) - 0.5) * CHUNK * 0.32;
   const h = 4.8 + hash32(seed, 91, 3) * (isMobile ? 2.8 : 4.2);
@@ -457,9 +448,6 @@ const echoScarLines = [
 ];
 const echoScars = [];
 function addEchoScars(group, chunkScars, cx, cz, seed) {
-  // DeepSeek suggested cheap story/navigation scars: shared low-poly glyphs placed
-  // near bridges and obelisks. They make islands feel authored without shaders,
-  // lights, textures, or per-frame geometry churn on Android Chrome.
   const scarCount = isMobile ? 2 : 3;
   for (let i = 0; i < scarCount; i++) {
     const px = cx * CHUNK + (hash32(seed, i, 131) - 0.5) * CHUNK * 0.58;
@@ -546,8 +534,6 @@ function generateChunk(cx, cz) {
       opa.push(isMobile ? 0.72 : 0.52);
     }
   }
-  // bright surface trail and near-start beacons make generation obvious immediately.
-  // Android gets the full initial streamed radius marked, adding only 90 splats/chunk.
   if (Math.abs(cx) <= START_BEACON_RADIUS && Math.abs(cz) <= START_BEACON_RADIUS) {
     for (let k = 0; k < 90; k++) {
       const a = k * 0.42 + cx + cz, rr = 6 + (k % 30) * 0.72;
@@ -790,9 +776,6 @@ function releaseShatteredNote(n) {
   const idx = notePickups.indexOf(n); if (idx >= 0) notePickups.splice(idx, 1);
 }
 function spawnShatteredNote(center) {
-  // Memory firefly pickup pool: enemy drops now reuse hidden note glyphs instead
-  // of allocating/removing Mesh/Group/Vector3 objects on every kill. The cap also
-  // bounds radar/HUD work if the player kites enemies on Android.
   const n = notePickupPool[notePickupCursor++ % notePickupPool.length];
   if (n.active) releaseShatteredNote(n);
   n.active = true; n.life = 18; n.phase += 0.61;
@@ -896,9 +879,6 @@ function updateGlassChoir(dt, now) {
 }
 function isSyncBeat(now) { return Math.sin(now * 0.0062) > 0.56; }
 function updateSyncBeat(dt, now) {
-  // Sync Beat: a state-only timing weakpoint. The shared enemy core color tells
-  // players when prism hearts are resonant; hits in the bright window deal more
-  // damage and add a small score bonus without new meshes, materials, or pools.
   syncHitTimer = Math.max(0, syncHitTimer - dt);
   if (syncHitTimer > 0) enemyCoreMaterial.color.setHex(0x34d399);
   else enemyCoreMaterial.color.setHex(isSyncBeat(now) ? 0xfbbf24 : 0xff2d95);
@@ -1189,28 +1169,26 @@ function updatePulses(dt) {
   }
 }
 function updateWorldVfx(now) {
-  // Shared material pulse keeps all resonance bridges alive-looking with one cheap value change.
   bridgeDeckMaterial.opacity = (isMobile ? 0.28 : 0.22) + Math.sin(now * 0.0022) * 0.06;
   echoScarMaterial.opacity = (isMobile ? 0.62 : 0.50) + Math.sin(now * 0.0020) * 0.10;
   vowStoneMaterial.opacity = (isMobile ? 0.72 : 0.66) + Math.sin(now * 0.0031) * 0.12;
 }
 
 function getGateTarget(out) {
-  // Low-cost objective contract: the visible gate beacon always lives on the
-  // next cyan bridge in front of the current shard. Before unlock, it says where
-  // the locked goal is; after five notes it becomes the route to cross.
   const x = 0, z = -CHUNK * (player.gates + (player.chorusTimer > 0 ? 1.0 : 0.72));
   return out.set(x, terrainHeight(x, z) + 4.8, z);
 }
 function updateGateArrow() {
-  const gate = getGateTarget(tmpMarkerVec), meters = Math.max(0, Math.round(player.pos.distanceTo(gate) - 7));
+  const gate = getGateTarget(tmpMarkerVec), meters = Math.max(0, Math.round(player.pos.distanceTo(gate) - 7)), open = player.chorusTimer > 0, fill = player.chorus / 5;
   const v = tmpGateTarget.copy(gate).project(camera);
   const behind = v.z < -1 || v.z > 1;
   const sx = THREE.MathUtils.clamp((v.x * 0.5 + 0.5) * innerWidth, 54, innerWidth - 54);
   const sy = THREE.MathUtils.clamp((-v.y * 0.5 + 0.5) * innerHeight, 54, innerHeight - 72);
   hud.gateArrow.style.left = `${behind ? innerWidth * 0.5 : sx}px`;
   hud.gateArrow.style.top = `${behind ? innerHeight * 0.18 : sy}px`;
-  hud.gateArrowText.textContent = player.chorusTimer > 0 ? `OPEN GATE: CROSS ${meters}m` : `LOCKED GATE ${player.chorus}/5 · ${meters}m`;
+  hud.gateArrow.style.transform = `translate(-50%,-50%) scale(${open ? 1.28 : 1 + fill * 0.18})`;
+  hud.gateArrow.style.borderColor = open ? '#34d399aa' : '#fbbf2477';
+  hud.gateArrowText.textContent = open ? `OPEN GATE: CROSS ${meters}m` : `LOCKED GATE ${player.chorus}/5 · ${meters}m`;
 }
 
 let radarLast = 0;
