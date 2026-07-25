@@ -806,13 +806,15 @@ function activateGlassChoir(center) {
   showMemorySubtitle('GATE OPEN: cross the cyan bridge while overdrive is singing.');
 }
 function completeGateCrossing(target) {
+  const rushBonus = Math.round(player.chorusTimer * 20);
   player.gates += 1;
+  player.combo = Math.min(9, player.combo + 1); player.bestCombo = Math.max(player.bestCombo, player.combo);
   player.chorus = 0; player.chorusTimer = 0;
-  player.score += 220 + player.gates * 40; bestScore = Math.max(bestScore, player.score);
+  player.score += 220 + player.gates * 40 + rushBonus + player.combo * 15; bestScore = Math.max(bestScore, player.score);
   player.frequency = Math.max(player.frequency, 1 + player.gates);
   spawnPulse(target, 0x34d399, isMobile ? 58 : 82);
   clearSpawnCampers();
-  showMemorySubtitle(`GATE CLEARED: island ${player.gates + 1} tuned. Next gate is ahead.`);
+  showMemorySubtitle(`GATE CHAIN x${player.combo}: +${rushBonus} rush. Island ${player.gates + 1} tuned.`);
 }
 const bridgeEchoPool = [];
 let bridgeEchoCursor = 0, bridgeEchoTimer = 0, bridgeEchoIntroShown = false;
