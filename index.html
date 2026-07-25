@@ -62,6 +62,7 @@
     <div class="row"><span>chunks / splats</span><span id="chunks">0 / 0</span></div>
     <div class="row"><span>enemies</span><span id="enemies">0</span></div>
     <div class="row"><span>fps / scale</span><span id="perf">-- / --</span></div>
+    <div class="row"><span>draws / pools</span><span id="perfDetail">-- / --</span></div>
     <div class="row"><span>webgl</span><span id="webgl">boot</span></div>
   </div>
   <div id="crosshair"></div>
@@ -108,7 +109,7 @@ document.body.appendChild(renderer.domElement);
 const hud = {
   health: document.getElementById('health'), score: document.getElementById('score'), notes: document.getElementById('notes'), choir: document.getElementById('choir'), best: document.getElementById('best'),
   chunks: document.getElementById('chunks'), enemies: document.getElementById('enemies'),
-  perf: document.getElementById('perf'), webgl: document.getElementById('webgl'),
+  perf: document.getElementById('perf'), perfDetail: document.getElementById('perfDetail'), webgl: document.getElementById('webgl'),
   lock: document.getElementById('lock'), damage: document.getElementById('damage'),
   moveNub: document.getElementById('moveNub'), lookNub: document.getElementById('lookNub'),
   fireBtn: document.getElementById('fireBtn'), jumpBtn: document.getElementById('jumpBtn'),
@@ -1120,7 +1121,9 @@ function frame(now) {
     hudLast = now;
     hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.notes.textContent = `${player.notes} / ${'IVXLCDM'[Math.min(player.frequency - 1, 6)] || player.frequency}`;
     hud.choir.textContent = player.chorusTimer > 0 ? `OVERDRIVE ${player.chorusTimer.toFixed(1)}s` : `${player.chorus}/3 dormant`;
+    const activePulseCount = tesseraPulsePool.reduce((n, p) => n + (p.life > 0 ? 1 : 0), 0);
     hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
+    hud.perfDetail.textContent = `${renderer.info.render.calls} / b${activeBullets.length} p${activePulseCount} c${colliders.length}`;
   }
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }

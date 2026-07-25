@@ -15,6 +15,7 @@ const checks = [
   ['mobile conservative render scale cap', /const MOBILE_RENDER_SCALE = 0\.75;/.test(html) && /renderer\.setPixelRatio\(renderScale\)/.test(html)],
   ['mobile adaptive render scale', /const MOBILE_MIN_RENDER_SCALE = 0\.65;/.test(html) && /function applyRenderScale\(nextScale\)/.test(html) && /fpsValue < 40/.test(html)],
   ['fps scale HUD', /id="perf"/.test(html) && /fps \/ scale/.test(html) && /hud\.perf\.textContent/.test(html)],
+  ['draw call and pool HUD', /id="perfDetail"/.test(html) && /draws \/ pools/.test(html) && /renderer\.info\.render\.calls/.test(html) && /activeBullets\.length/.test(html) && /colliders\.length/.test(html)],
   ['android viewport resize hardening', /--app-height/.test(html) && /orientationchange/.test(html) && /renderer\.setSize\(w, h, false\)/.test(html)],
   ['touch controls', /id="touchControls"/.test(html) && /function bindTouch\(\)/.test(html)],
   ['mobile hold-to-fire cooldown', /touch\.fire = true/.test(html) && /if \(isMobile && touch\.fire\) fire\(\)/.test(html) && /let lastFire = -999/.test(html)],

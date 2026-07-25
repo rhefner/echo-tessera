@@ -23,7 +23,7 @@ A no-build browser prototype generated with DeepSeek V4 Flash running on the DGX
 - Procedural enemies built from gaussian splat blobs that chase the player.
 - Procedural WebAudio firing, damage, and kill sounds unlocked by first touch/click.
 - Death overlay with timed respawn and local high-score persistence.
-- HUD for health, score, best score, chunk count, splat count, enemy count, FPS, and render scale.
+- HUD for health, score, best score, chunk count, splat count, enemy count, FPS, render scale, draw calls, active bullet/pulse pools, and collider count.
 
 ## Run
 
@@ -38,6 +38,9 @@ Open on LAN: http://192.168.0.158:8787/
 
 ```bash
 node tools/static-check.mjs
+node tools/scene-contract-check.mjs
+node tools/perf-budget-check.mjs
+/home/hef/.local/browser-libs/venv/bin/python tools/capture-snapshots.py 'http://192.168.0.158:8787/?v=verify'
 ```
 
 ## Notes
