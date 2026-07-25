@@ -40,7 +40,7 @@ const checks = [
   ['tutorial enemy spawn', /function spawnTutorialEnemy\(\)/.test(html) && /spawnTutorialEnemy\(\)/.test(html) && /tutorial: true/.test(html)],
   ['enemies spawn farther away and detonate on touch', /addScaledVector\(dir, 42\)/.test(html) && /d = \(isMobile \? 58 : 72\) \+ Math\.random\(\)\*\(isMobile \? 74 : 118\)/.test(html) && /function detonateEnemy\(e, award = false\)/.test(html) && /if \(dist < 3\.2\) \{ detonateEnemy\(e, false\); continue; \}/.test(html)],
   ['respawn clears spawn campers', /function clearSpawnCampers\(\)/.test(html) && /e\.pos\.distanceTo\(player\.pos\) < 46/.test(html) && /clearSpawnCampers\(\);\n  spawnPulse\(player\.pos/.test(html)],
-  ['radar overlay', /id="radar"/.test(html) && /function updateRadar\(\)/.test(html) && /hud\.radar/.test(html)],
+  ['radar overlay', /id="radar"/.test(html) && /function updateRadar\(now\)/.test(html) && /hud\.radar/.test(html)],
   ['camera weapon viewmodel', /const weaponGroup = new THREE\.Group\(\)/.test(html) && /camera\.add\(weaponGroup\); scene\.add\(camera\)/.test(html) && /weaponBarrel/.test(html) && /depthTest: false, depthWrite: false/.test(html)],
   ['muzzle flash vfx', /function makeFlashTexture\(\)/.test(html) && /const muzzleFlash = new THREE\.Sprite/.test(html) && /function triggerMuzzleFlash\(\)/.test(html)],
   ['muzzle flash mobile scale budget', /const s = isMobile \? 0\.46 : 0\.56;/.test(html) && /0\.65 \+ \(1 - t\) \* 0\.9/.test(html)],

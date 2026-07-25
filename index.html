@@ -58,6 +58,7 @@
     <div class="row"><span>score</span><span id="score">0</span></div>
     <div class="row"><span>notes / frequency</span><span id="notes">0 / I</span></div>
     <div class="row"><span>glass choir</span><span id="choir">0/3 dormant</span></div>
+    <div class="row"><span>sync beat</span><span id="beat">listen</span></div>
     <div class="row"><span>best</span><span id="best">0</span></div>
     <div class="row"><span>chunks / splats</span><span id="chunks">0 / 0</span></div>
     <div class="row"><span>enemies</span><span id="enemies">0</span></div>
@@ -107,7 +108,7 @@ renderer.setClearColor(0x030712);
 document.body.appendChild(renderer.domElement);
 
 const hud = {
-  health: document.getElementById('health'), score: document.getElementById('score'), notes: document.getElementById('notes'), choir: document.getElementById('choir'), best: document.getElementById('best'),
+  health: document.getElementById('health'), score: document.getElementById('score'), notes: document.getElementById('notes'), choir: document.getElementById('choir'), beat: document.getElementById('beat'), best: document.getElementById('best'),
   chunks: document.getElementById('chunks'), enemies: document.getElementById('enemies'),
   perf: document.getElementById('perf'), perfDetail: document.getElementById('perfDetail'), webgl: document.getElementById('webgl'),
   lock: document.getElementById('lock'), damage: document.getElementById('damage'),
@@ -174,7 +175,7 @@ const memoryLines = [
   'VOSS: Collect five notes and the drone retunes. Do not let the chorus name you.',
   'KAI: Every prism was carrying a person-shaped silence.'
 ];
-let memoryTimer = 0, memoryIndex = 0;
+let memoryTimer = 0, memoryIndex = 0, syncHitTimer = 0;
 function showMemorySubtitle(text) {
   hud.memorySubtitle.textContent = text;
   hud.memorySubtitle.style.opacity = 1;
@@ -721,7 +722,10 @@ function rayDamage(origin, dir, damageScale = 1) {
     if (miss < e.radius && d < bestD) { best = e; bestD = d; }
   }
   if (best) {
-    best.hp -= Math.round(34 * damageScale); spawnPulse(best.pos, 0xff4de3, 32);
+    const synced = isSyncBeat(performance.now());
+    best.hp -= Math.round(34 * damageScale * (synced ? 1.65 : 1));
+    if (synced) { syncHitTimer = 0.72; player.score += 7; bestScore = Math.max(bestScore, player.score); }
+    spawnPulse(best.pos, synced ? 0x34d399 : 0xff4de3, synced ? 42 : 32);
     if (best.hp <= 0) killEnemy(best);
   }
 }
@@ -851,6 +855,15 @@ function updateGlassChoir(dt, now) {
     bulletMat.color.setHex(hue); weaponBarrelMat.color.setHex(hue); weaponCoreMat.color.setHex(0xf0abfc);
   }
 }
+function isSyncBeat(now) { return Math.sin(now * 0.0062) > 0.56; }
+function updateSyncBeat(dt, now) {
+  // Sync Beat: a state-only timing weakpoint. The shared enemy core color tells
+  // players when prism hearts are resonant; hits in the bright window deal more
+  // damage and add a small score bonus without new meshes, materials, or pools.
+  syncHitTimer = Math.max(0, syncHitTimer - dt);
+  if (syncHitTimer > 0) enemyCoreMaterial.color.setHex(0x34d399);
+  else enemyCoreMaterial.color.setHex(isSyncBeat(now) ? 0xfbbf24 : 0xff2d95);
+}
 function updateShatteredNotes(dt, now) {
   for (let i=notePickups.length-1; i>=0; i--) {
     const n = notePickups[i]; n.life -= dt;
@@ -906,7 +919,10 @@ function makeEnemy(x,z, opts = {}) {
   const hp = opts.hp || 100;
   return { object: group, body, core, wingL, wingR, telegraph, pos: base, hp, maxHp: hp, radius: 3.8, speed: opts.speed || (4.4 + Math.random()*1.8), marker, healthFill: fill, tutorial: !!opts.tutorial, humPhase: Math.random() * Math.PI * 2 };
 }
-function updateEnemyMarkers() {
+let markerLast = 0;
+function updateEnemyMarkers(now) {
+  if (now - markerLast < (isMobile ? 120 : 80)) return;
+  markerLast = now;
   camera.updateMatrixWorld();
   for (const e of enemies) {
     const v = tmpMarkerVec.copy(e.pos); v.y += 3.2; v.project(camera);
@@ -1097,7 +1113,10 @@ function updateWorldVfx(now) {
   echoScarMaterial.opacity = (isMobile ? 0.62 : 0.50) + Math.sin(now * 0.0020) * 0.10;
 }
 
-function updateRadar() {
+let radarLast = 0;
+function updateRadar(now) {
+  if (now - radarLast < (isMobile ? 140 : 90)) return;
+  radarLast = now;
   const ctx = hud.radar.getContext('2d'), w = hud.radar.width, h = hud.radar.height, cx = w/2, cy = h/2;
   ctx.clearRect(0,0,w,h); ctx.fillStyle = 'rgba(2,6,23,.72)'; ctx.beginPath(); ctx.arc(cx,cy,44,0,Math.PI*2); ctx.fill();
   ctx.strokeStyle = 'rgba(103,232,249,.35)'; ctx.beginPath(); ctx.arc(cx,cy,32,0,Math.PI*2); ctx.stroke();
@@ -1137,11 +1156,12 @@ function frame(now) {
     if (fpsValue < 40) applyRenderScale(renderScale - 0.05);
     else if (fpsValue > 52) applyRenderScale(renderScale + 0.03);
   }
-  updateWorldVfx(now); updateEnemyMarkers(); updateRadar();
+  updateWorldVfx(now); updateSyncBeat(dt, now); updateEnemyMarkers(now); updateRadar(now);
   if (now - hudLast > 100) {
     hudLast = now;
     hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.notes.textContent = `${player.notes} / ${'IVXLCDM'[Math.min(player.frequency - 1, 6)] || player.frequency}`;
     hud.choir.textContent = player.chorusTimer > 0 ? `OVERDRIVE ${player.chorusTimer.toFixed(1)}s` : `${player.chorus}/3 dormant`;
+    hud.beat.textContent = syncHitTimer > 0 ? 'SYNC HIT +65%' : (isSyncBeat(now) ? 'OPEN +65%' : 'wait');
     const activePulseCount = tesseraPulsePool.reduce((n, p) => n + (p.life > 0 ? 1 : 0), 0);
     hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
     hud.perfDetail.textContent = `${renderer.info.render.calls} / b${activeBullets.length} p${activePulseCount} c${colliders.length}`;
