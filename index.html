@@ -25,6 +25,9 @@
     #deathOverlay .scoreLine { font-size: clamp(18px, 5vw, 34px); color: #67e8f9; }
     #restartBtn { margin-top: 10px; padding: 14px 22px; border: 1px solid #67e8f9aa; border-radius: 16px; background: #0891b2cc; color: white; font-weight: 900; font-size: 18px; }
     #radar { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 92px !important; height: 92px !important; border: 1px solid #67e8f988; border-radius: 50%; background: #02061799; box-shadow: 0 0 18px #22d3ee44; pointer-events: none; z-index: 8; opacity: .82; }
+    #gateArrow { position: fixed; left: 50%; top: 19%; transform: translate(-50%,-50%); z-index: 8; pointer-events: none; padding: 7px 10px; border: 1px solid #fbbf2477; border-radius: 999px; background: #020617aa; color: #fef08a; text-align: center; text-shadow: 0 0 10px #f59e0b; box-shadow: 0 0 18px #f59e0b33; }
+    #gateArrow .glyph { display: block; color: #67e8f9; font-size: 24px; line-height: 16px; }
+    #gateArrow .label { display: block; font-size: 11px; font-weight: 900; letter-spacing: .06em; }
     @media (pointer: coarse) { #radar { width: 76px !important; height: 76px !important; opacity: .72; } }
     .enemyMarker { position: fixed; width: 52px; height: 10px; transform: translate(-50%, -50%); pointer-events: none; z-index: 7; }
     .enemyMarker::before { content: ""; position: absolute; left: 21px; top: -9px; width: 10px; height: 10px; border-radius: 50%; background: #fb7185; box-shadow: 0 0 14px #f43f5e; }
@@ -44,6 +47,8 @@
       #hud .row { gap: 8px; line-height: 1.45; }
       #help { font-size: 12px; width: calc(100vw - 28px); text-align: center; border-radius: 14px; padding: 8px; }
       #memorySubtitle { bottom: max(58px, calc(env(safe-area-inset-bottom) + 58px)); font-size: 12px; padding: 9px 12px; }
+      #gateArrow { top: 23%; padding: 6px 8px; }
+      #gateArrow .label { font-size: 9px; }
       #crosshair { width: 18px; height: 18px; }
       #crosshair:before { left: 8px; height: 18px; }
       #crosshair:after { top: 8px; width: 18px; }
@@ -68,6 +73,7 @@
     <div class="row"><span>webgl</span><span id="webgl">boot</span></div>
   </div>
   <div id="crosshair"></div>
+  <div id="gateArrow"><span class="glyph">◆</span><span id="gateArrowText" class="label">LOCKED GATE 0/5</span></div>
   <div id="memorySubtitle" aria-live="polite"></div>
   <div id="damage"></div>
   <div id="deathOverlay">
@@ -117,7 +123,7 @@ const hud = {
   fireBtn: document.getElementById('fireBtn'), jumpBtn: document.getElementById('jumpBtn'),
   deathOverlay: document.getElementById('deathOverlay'), finalScore: document.getElementById('finalScore'),
   bestScore: document.getElementById('bestScore'), restartBtn: document.getElementById('restartBtn'),
-  radar: document.getElementById('radar'), memorySubtitle: document.getElementById('memorySubtitle'), help: document.getElementById('help')
+  radar: document.getElementById('radar'), memorySubtitle: document.getElementById('memorySubtitle'), help: document.getElementById('help'), gateArrow: document.getElementById('gateArrow'), gateArrowText: document.getElementById('gateArrowText')
 };
 const gl = renderer.getContext();
 hud.webgl.textContent = gl && !gl.isContextLost() ? `${gl.getParameter(gl.VERSION).replace(/^WebGL\s*/, '')}` : 'FAILED';
@@ -305,7 +311,7 @@ const pooledGeometries = [enemyPrismGeom, enemyCoreGeom, enemyWingGeom, enemyTel
 for (const g of pooledGeometries) g.userData.sharedGeometry = true;
 const tmpFireDir = new THREE.Vector3(), tmpFireOrigin = new THREE.Vector3(), tmpRayTo = new THREE.Vector3();
 const tmpFireEuler = new THREE.Euler(0, 0, 0, 'YXZ');
-const tmpMarkerVec = new THREE.Vector3(), tmpEnemyTo = new THREE.Vector3(), tmpWish = new THREE.Vector3(), tmpNext = new THREE.Vector3(), tmpFwd = new THREE.Vector3(), tmpRight = new THREE.Vector3(), tmpDropPos = new THREE.Vector3(), tmpCameraOffset = new THREE.Vector3(0, 0.65, 0);
+const tmpMarkerVec = new THREE.Vector3(), tmpGateTarget = new THREE.Vector3(), tmpEnemyTo = new THREE.Vector3(), tmpWish = new THREE.Vector3(), tmpNext = new THREE.Vector3(), tmpFwd = new THREE.Vector3(), tmpRight = new THREE.Vector3(), tmpDropPos = new THREE.Vector3(), tmpCameraOffset = new THREE.Vector3(0, 0.65, 0);
 const tmpBulletMatrix = new THREE.Matrix4(), tmpBulletPos = new THREE.Vector3(), tmpBulletScale = new THREE.Vector3(1, 1, 1);
 const tmpEnemyCollider = { x: 0, z: 0, y0: 0, y1: 0, radius: 0 };
 const tmpPulseColor = new THREE.Color();
@@ -1150,6 +1156,24 @@ function updateWorldVfx(now) {
   vowStoneMaterial.opacity = (isMobile ? 0.72 : 0.66) + Math.sin(now * 0.0031) * 0.12;
 }
 
+function getGateTarget(out) {
+  // Low-cost objective contract: the visible gate beacon always lives on the
+  // next cyan bridge in front of the current shard. Before unlock, it says where
+  // the locked goal is; after five notes it becomes the route to cross.
+  const pcx = Math.floor(player.pos.x / CHUNK), pcz = Math.floor(player.pos.z / CHUNK);
+  const x = pcx * CHUNK, z = pcz * CHUNK - CHUNK * (player.chorusTimer > 0 ? 0.62 : 0.24);
+  return out.set(x, terrainHeight(x, z) + 4.8, z);
+}
+function updateGateArrow() {
+  const v = tmpGateTarget.copy(getGateTarget(tmpMarkerVec)).project(camera);
+  const behind = v.z < -1 || v.z > 1;
+  const sx = THREE.MathUtils.clamp((v.x * 0.5 + 0.5) * innerWidth, 54, innerWidth - 54);
+  const sy = THREE.MathUtils.clamp((-v.y * 0.5 + 0.5) * innerHeight, 54, innerHeight - 72);
+  hud.gateArrow.style.left = `${behind ? innerWidth * 0.5 : sx}px`;
+  hud.gateArrow.style.top = `${behind ? innerHeight * 0.18 : sy}px`;
+  hud.gateArrowText.textContent = player.chorusTimer > 0 ? 'OPEN GATE: CROSS' : `LOCKED GATE ${player.chorus}/5`;
+}
+
 let radarLast = 0;
 function updateRadar(now) {
   if (now - radarLast < (isMobile ? 140 : 90)) return;
@@ -1168,6 +1192,9 @@ function updateRadar(now) {
     const rx = THREE.MathUtils.clamp(dx / 90, -1, 1) * 38, rz = THREE.MathUtils.clamp(dz / 90, -1, 1) * 38;
     ctx.fillStyle = '#fbbf24'; ctx.fillRect(cx+rx-2, cy+rz-2, 4, 4);
   }
+  const gate = getGateTarget(tmpGateTarget), gdx = gate.x - player.pos.x, gdz = gate.z - player.pos.z;
+  const grx = THREE.MathUtils.clamp(gdx / 90, -1, 1) * 38, grz = THREE.MathUtils.clamp(gdz / 90, -1, 1) * 38;
+  ctx.strokeStyle = player.chorusTimer > 0 ? '#34d399' : '#fbbf24'; ctx.beginPath(); ctx.moveTo(cx+grx, cy+grz-5); ctx.lineTo(cx+grx+5, cy+grz); ctx.lineTo(cx+grx, cy+grz+5); ctx.lineTo(cx+grx-5, cy+grz); ctx.closePath(); ctx.stroke();
   for (const s of echoScars) {
     const dx = s.pos.x - player.pos.x, dz = s.pos.z - player.pos.z;
     const rx = THREE.MathUtils.clamp(dx / 90, -1, 1) * 38, rz = THREE.MathUtils.clamp(dz / 90, -1, 1) * 38;
@@ -1202,7 +1229,7 @@ function frame(now) {
   if (now - hudLast > 100) {
     hudLast = now;
     hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${player.bestCombo}`; hud.notes.textContent = `${player.chorus}/5`;
-    hud.choir.textContent = player.chorusTimer > 0 ? `OPEN ${player.chorusTimer.toFixed(1)}s` : 'LOCKED';
+    hud.choir.textContent = player.chorusTimer > 0 ? `OPEN ${player.chorusTimer.toFixed(1)}s` : 'LOCKED'; updateGateArrow();
     hud.help.textContent = player.chorusTimer > 0 ? 'GATE OPEN: cross the cyan bridge to the next island' : `detune prisms and collect notes: ${player.chorus}/5 to open gate`;
     hud.beat.textContent = syncHitTimer > 0 ? 'SYNC HIT +65%' : (isSyncBeat(now) ? 'OPEN +65%' : 'wait');
     const activePulseCount = tesseraPulsePool.reduce((n, p) => n + (p.life > 0 ? 1 : 0), 0);
