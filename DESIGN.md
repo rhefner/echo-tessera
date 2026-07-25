@@ -23,6 +23,24 @@ You are **Kai**, a resonance echo of a dead cartographer downloaded into a small
 
 The player does not “kill” enemies. They **detune** hostile harmonics and recover their notes to reconstruct a lost planet.
 
+## Product direction after research
+
+More research detail lives in [`GAME_DIRECTION.md`](GAME_DIRECTION.md). The short version:
+
+**Echo Tessera is a five-minute mobile-friendly arcade FPS about retuning a broken stained-glass world.**
+
+Core loop:
+
+1. See the next resonance gate/beacon.
+2. Cross a cyan bridge.
+3. Detune Humming Prisms.
+4. Collect Shattered Notes.
+5. Fill `notes to gate: N/5`.
+6. Open the gate with a big visual/audio bloom.
+7. Repeat with higher combo/difficulty.
+
+Near-term rule: stop adding lore nouns until the gate/note/enemy loop is obvious and fun within 60 seconds.
+
 ## Prototype story arc
 
 ### Act 1 — The First Note

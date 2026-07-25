@@ -47,4 +47,4 @@ node tools/perf-budget-check.mjs
 
 This is a lightweight splat-rendering shooter prototype, not a full `.ply/.splat` asset loader. The world and entities are rendered as a hybrid of procedural gaussian point splats, Android-safe low-poly geometry, and CanvasTexture VFX.
 
-Creative direction, working title/story, Android constraints, and feature backlog live in [`DESIGN.md`](DESIGN.md).
+Creative direction, working title/story, Android constraints, and feature backlog live in [`DESIGN.md`](DESIGN.md). The research-backed gameplay pivot lives in [`GAME_DIRECTION.md`](GAME_DIRECTION.md): make the core loop obvious first — see gate, cross bridge, detune prisms, collect notes, open next gate.
