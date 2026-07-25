@@ -299,7 +299,9 @@ const shardBeaconRingGeom = new THREE.TorusGeometry(1, 0.045, 4, 12);
 const pooledGeometries = [enemyPrismGeom, enemyCoreGeom, enemyWingGeom, enemyTelegraphGeom, noteStemGeom, noteHeadGeom, noteRingGeom, echoScarRingGeom, echoScarSlashGeom, sharedBridgeDeckGeom, sharedLandmarkGeom, sharedPropConeGeom, sharedPropBoxGeom, shardBeaconGeom, shardBeaconRingGeom];
 for (const g of pooledGeometries) g.userData.sharedGeometry = true;
 const tmpFireDir = new THREE.Vector3(), tmpFireOrigin = new THREE.Vector3(), tmpRayTo = new THREE.Vector3();
+const tmpFireEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 const tmpMarkerVec = new THREE.Vector3(), tmpEnemyTo = new THREE.Vector3(), tmpWish = new THREE.Vector3(), tmpNext = new THREE.Vector3(), tmpFwd = new THREE.Vector3(), tmpRight = new THREE.Vector3(), tmpCameraOffset = new THREE.Vector3(0, 0.65, 0);
+const tmpBulletMatrix = new THREE.Matrix4(), tmpBulletPos = new THREE.Vector3(), tmpBulletScale = new THREE.Vector3(1, 1, 1);
 const tmpEnemyCollider = { x: 0, z: 0, y0: 0, y1: 0, radius: 0 };
 const tmpPulseColor = new THREE.Color();
 function makeFlashTexture() {
@@ -638,7 +640,17 @@ if (isMobile) bindTouch();
 
 const bulletGeom = new THREE.SphereGeometry(0.10, isMobile ? 5 : 6, isMobile ? 3 : 4);
 const bulletMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
-const bullets = [];
+const BULLET_POOL = isMobile ? 18 : 28, BULLET_STRIDE = 7;
+const bulletMesh = new THREE.InstancedMesh(bulletGeom, bulletMat, BULLET_POOL);
+bulletMesh.name = 'pooled-resonance-shard-bullets';
+bulletMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+bulletMesh.frustumCulled = false;
+scene.add(bulletMesh);
+const bulletData = new Float32Array(BULLET_POOL * BULLET_STRIDE);
+for (let i = 0; i < BULLET_POOL; i++) tmpBulletMatrix.compose(tmpBulletPos.set(0, -9999, 0), camera.quaternion, tmpBulletScale.set(0, 0, 0)), bulletMesh.setMatrixAt(i, tmpBulletMatrix);
+bulletMesh.instanceMatrix.needsUpdate = true;
+let bulletCursor = 0;
+const activeBullets = [];
 const pulses = [];
 const TESSERA_PULSE_POOL = isMobile ? 8 : 12, TESSERA_PULSE_POINTS = 90;
 let tesseraPulseCursor = 0;
@@ -659,20 +671,33 @@ function makeTesseraPulseSlot() {
 const tesseraPulsePool = Array.from({ length: TESSERA_PULSE_POOL }, makeTesseraPulseSlot);
 const notePickups = [];
 let lastFire = -999;
+function spawnBulletShard(origin, dir, life = 1.0) {
+  const idx = bulletCursor++ % BULLET_POOL;
+  const base = idx * BULLET_STRIDE;
+  bulletData[base] = origin.x; bulletData[base + 1] = origin.y; bulletData[base + 2] = origin.z;
+  bulletData[base + 3] = dir.x; bulletData[base + 4] = dir.y; bulletData[base + 5] = dir.z; bulletData[base + 6] = life;
+  if (!activeBullets.includes(idx)) activeBullets.push(idx);
+  tmpBulletMatrix.compose(tmpBulletPos.set(origin.x, origin.y, origin.z), camera.quaternion, tmpBulletScale.set(1, 1, 1));
+  bulletMesh.setMatrixAt(idx, tmpBulletMatrix); bulletMesh.instanceMatrix.needsUpdate = true;
+}
 function fire() {
   if (dead) return;
   unlockAudio();
   const now = performance.now();
   if (now - lastFire < (isMobile ? 155 : 120)) return;
   lastFire = now;
-  const dir = tmpFireDir.set(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
   const origin = tmpFireOrigin.copy(player.pos).add(tmpCameraOffset);
-  const mesh = new THREE.Mesh(bulletGeom, bulletMat); mesh.position.copy(origin); scene.add(mesh);
-  bullets.push({ mesh, dir: dir.clone(), life: 1.15, hit: false });
+  const shards = Math.min(3, player.frequency);
+  for (let s = 0; s < shards; s++) {
+    const spread = shards === 1 ? 0 : (s - (shards - 1) * 0.5) * 0.026;
+    const dir = tmpFireDir.set(0, 0, -1).applyEuler(tmpFireEuler.set(player.pitch, player.yaw + spread, 0, 'YXZ'));
+    spawnBulletShard(origin, dir, 0.72 + s * 0.08);
+    rayDamage(origin, dir, shards > 1 ? 0.72 : 1.0);
+  }
   triggerMuzzleFlash();
-  beep('fire'); rayDamage(origin, dir);
+  beep('fire');
 }
-function rayDamage(origin, dir) {
+function rayDamage(origin, dir, damageScale = 1) {
   let best = null, bestD = 999;
   for (const e of enemies) {
     const to = tmpRayTo.copy(e.pos).sub(origin); const d = to.dot(dir);
@@ -681,7 +706,7 @@ function rayDamage(origin, dir) {
     if (miss < e.radius && d < bestD) { best = e; bestD = d; }
   }
   if (best) {
-    best.hp -= 34; spawnPulse(best.pos, 0xff4de3, 32);
+    best.hp -= Math.round(34 * damageScale); spawnPulse(best.pos, 0xff4de3, 32);
     if (best.hp <= 0) killEnemy(best);
   }
 }
@@ -995,10 +1020,23 @@ function updateEnemies(dt) {
   }
 }
 function updateBullets(dt) {
-  for (let i=bullets.length-1; i>=0; i--) {
-    const b = bullets[i]; b.life -= dt; b.mesh.position.addScaledVector(b.dir, 92*dt);
-    if (b.life <= 0) { scene.remove(b.mesh); bullets.splice(i,1); }
+  let changed = false;
+  for (let i = activeBullets.length - 1; i >= 0; i--) {
+    const idx = activeBullets[i], base = idx * BULLET_STRIDE;
+    let life = bulletData[base + 6] - dt;
+    bulletData[base + 6] = life;
+    if (life <= 0) {
+      tmpBulletMatrix.compose(tmpBulletPos.set(0, -9999, 0), camera.quaternion, tmpBulletScale.set(0, 0, 0));
+      bulletMesh.setMatrixAt(idx, tmpBulletMatrix); activeBullets.splice(i, 1); changed = true; continue;
+    }
+    bulletData[base] += bulletData[base + 3] * 92 * dt;
+    bulletData[base + 1] += bulletData[base + 4] * 92 * dt;
+    bulletData[base + 2] += bulletData[base + 5] * 92 * dt;
+    const s = Math.max(0.35, life);
+    tmpBulletMatrix.compose(tmpBulletPos.set(bulletData[base], bulletData[base + 1], bulletData[base + 2]), camera.quaternion, tmpBulletScale.set(s, s, s));
+    bulletMesh.setMatrixAt(idx, tmpBulletMatrix); changed = true;
   }
+  if (changed) bulletMesh.instanceMatrix.needsUpdate = true;
 }
 function updatePulses(dt) {
   for (let i=pulses.length-1; i>=0; i--) {
