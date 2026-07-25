@@ -617,17 +617,19 @@ document.addEventListener('mousemove', e => {
 
 const touch = {
   move: { id: null, x: 0, y: 0 },
-  look: { id: null, x: 0, y: 0, lastX: 0, lastY: 0 },
+  look: { id: null, x: 0, y: 0, startX: 0, startY: 0 },
   jump: false,
   fire: false
 };
 const smoothMove = { x: 0, y: 0 };
-const LOOK_DEAD_ZONE_PX = isMobile ? 3.5 : 0;
+const LOOK_DEAD_ZONE = isMobile ? 0.08 : 0;
+const TOUCH_LOOK_RATE_X = isMobile ? 2.85 : 0;
+const TOUCH_LOOK_RATE_Y = isMobile ? 2.35 : 0;
 function clampStick(v) { return THREE.MathUtils.clamp(v / 56, -1, 1); }
 function setNub(el, x, y) { el.style.transform = `translate(${THREE.MathUtils.clamp(x, -48, 48)}px, ${THREE.MathUtils.clamp(y, -48, 48)}px)`; }
 function resetTouchSide(side) {
   if (side === 'move') { touch.move = { id: null, x: 0, y: 0 }; smoothMove.x = 0; smoothMove.y = 0; setNub(hud.moveNub, 0, 0); }
-  if (side === 'look') { touch.look = { id: null, x: 0, y: 0, lastX: 0, lastY: 0 }; setNub(hud.lookNub, 0, 0); }
+  if (side === 'look') { touch.look = { id: null, x: 0, y: 0, startX: 0, startY: 0 }; setNub(hud.lookNub, 0, 0); }
 }
 function bindTouch() {
   const canvas = renderer.domElement;
@@ -636,7 +638,7 @@ function bindTouch() {
     e.preventDefault(); unlockAudio();
     for (const t of e.changedTouches) {
       if (t.clientX < innerWidth * 0.5 && touch.move.id === null) touch.move = { id: t.identifier, x: 0, y: 0, startX: t.clientX, startY: t.clientY };
-      else if (touch.look.id === null) touch.look = { id: t.identifier, x: 0, y: 0, lastX: t.clientX, lastY: t.clientY };
+      else if (touch.look.id === null) touch.look = { id: t.identifier, x: 0, y: 0, startX: t.clientX, startY: t.clientY };
     }
   }, opts);
   canvas.addEventListener('touchmove', e => {
@@ -646,12 +648,8 @@ function bindTouch() {
         const dx = t.clientX - touch.move.startX, dy = t.clientY - touch.move.startY;
         touch.move.x = clampStick(dx); touch.move.y = clampStick(dy); setNub(hud.moveNub, dx, dy);
       } else if (t.identifier === touch.look.id) {
-        const dx = t.clientX - touch.look.lastX, dy = t.clientY - touch.look.lastY;
-        const lookDist = Math.hypot(dx, dy);
-        if (lookDist >= LOOK_DEAD_ZONE_PX) {
-          player.yaw -= dx * 0.0042; player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0038, -1.25, 1.25);
-        }
-        touch.look.lastX = t.clientX; touch.look.lastY = t.clientY; touch.look.x += dx; touch.look.y += dy; setNub(hud.lookNub, touch.look.x * .45, touch.look.y * .45);
+        const dx = t.clientX - touch.look.startX, dy = t.clientY - touch.look.startY;
+        touch.look.x = clampStick(dx); touch.look.y = clampStick(dy); setNub(hud.lookNub, dx, dy);
       }
     }
   }, opts);
@@ -1114,6 +1112,13 @@ function getLookMoveAxes() {
   tmpRight.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw)).normalize();
   return { fwd: tmpFwd, right: tmpRight };
 }
+function updateTouchLook(dt) {
+  if (!isMobile || touch.look.id === null) return;
+  const lx = Math.abs(touch.look.x) < LOOK_DEAD_ZONE ? 0 : touch.look.x;
+  const ly = Math.abs(touch.look.y) < LOOK_DEAD_ZONE ? 0 : touch.look.y;
+  player.yaw -= lx * TOUCH_LOOK_RATE_X * dt;
+  player.pitch = THREE.MathUtils.clamp(player.pitch - ly * TOUCH_LOOK_RATE_Y * dt, -1.25, 1.25);
+}
 function updatePlayer(dt) {
   const { fwd, right } = getLookMoveAxes();
   const wish = tmpWish.set(0, 0, 0);
@@ -1251,7 +1256,7 @@ function applyRenderScale(nextScale) {
 function frame(now) {
   const dt = Math.min(0.033, (now-last)/1000); last = now;
   if (dead) { deathTimer -= dt; updatePulses(dt); if (deathTimer <= 0) respawn(); }
-  else { if (isMobile && touch.fire) fire(); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateShatteredNotes(dt, now); updateBridgeEchoes(dt, now); updateGlassChoir(dt, now); updateEchoScars(dt, now); updateVowStones(dt, now); updateMemorySubtitle(dt); updateDamageOverlay(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
+  else { if (isMobile && touch.fire) fire(); updateTouchLook(dt); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateShatteredNotes(dt, now); updateBridgeEchoes(dt, now); updateGlassChoir(dt, now); updateEchoScars(dt, now); updateVowStones(dt, now); updateMemorySubtitle(dt); updateDamageOverlay(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
   fpsFrames++; if (now - fpsLast > 500) { fpsValue = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now; }
   if (isMobile && now - perfAdjustLast > 3000 && fpsValue > 0) {
     perfAdjustLast = now;
