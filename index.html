@@ -16,6 +16,7 @@
     #help { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 10px 14px; border: 1px solid #a78bfa66; border-radius: 999px; background: #020617cc; color: #ede9fe; user-select: none; }
     #crosshair { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); pointer-events: none; }
     #crosshair:before, #crosshair:after { content: ""; position: absolute; background: #e0f2fe; box-shadow: 0 0 8px #22d3ee; }
+    #crosshair.sync:before, #crosshair.sync:after { background: #fef08a; box-shadow: 0 0 14px #f59e0b; }
     #crosshair:before { left: 10px; top: 0; width: 2px; height: 22px; }
     #crosshair:after { left: 0; top: 10px; width: 22px; height: 2px; }
     #damage { position: fixed; inset: 0; background: radial-gradient(circle, transparent 52%, #ef444455); opacity: 0; pointer-events: none; transition: opacity 120ms; }
@@ -124,7 +125,7 @@ const hud = {
   fireBtn: document.getElementById('fireBtn'), jumpBtn: document.getElementById('jumpBtn'),
   deathOverlay: document.getElementById('deathOverlay'), finalScore: document.getElementById('finalScore'),
   bestScore: document.getElementById('bestScore'), restartBtn: document.getElementById('restartBtn'),
-  radar: document.getElementById('radar'), memorySubtitle: document.getElementById('memorySubtitle'), help: document.getElementById('help'), gateArrow: document.getElementById('gateArrow'), gateArrowText: document.getElementById('gateArrowText')
+  radar: document.getElementById('radar'), memorySubtitle: document.getElementById('memorySubtitle'), help: document.getElementById('help'), gateArrow: document.getElementById('gateArrow'), gateArrowText: document.getElementById('gateArrowText'), crosshair: document.getElementById('crosshair')
 };
 const gl = renderer.getContext();
 hud.webgl.textContent = gl && !gl.isContextLost() ? `${gl.getParameter(gl.VERSION).replace(/^WebGL\s*/, '')}` : 'FAILED';
@@ -183,7 +184,7 @@ const memoryLines = [
   'VOSS: Collect five notes and the drone retunes. Do not let the chorus name you.',
   'KAI: Every prism was carrying a person-shaped silence.'
 ];
-let memoryTimer = 0, memoryIndex = 0, syncHitTimer = 0;
+let memoryTimer = 0, memoryIndex = 0, syncHitTimer = 0, syncBeatShown = false;
 function showMemorySubtitle(text) {
   hud.memorySubtitle.textContent = text;
   hud.memorySubtitle.style.opacity = 1;
@@ -880,8 +881,10 @@ function updateGlassChoir(dt, now) {
 function isSyncBeat(now) { return Math.sin(now * 0.0062) > 0.56; }
 function updateSyncBeat(dt, now) {
   syncHitTimer = Math.max(0, syncHitTimer - dt);
+  const open = isSyncBeat(now);
+  if (syncBeatShown !== open) { syncBeatShown = open; hud.crosshair.classList.toggle('sync', open); }
   if (syncHitTimer > 0) enemyCoreMaterial.color.setHex(0x34d399);
-  else enemyCoreMaterial.color.setHex(isSyncBeat(now) ? 0xfbbf24 : 0xff2d95);
+  else enemyCoreMaterial.color.setHex(open ? 0xfbbf24 : 0xff2d95);
 }
 function updateShatteredNotes(dt, now) {
   for (let i=notePickups.length-1; i>=0; i--) {
