@@ -302,7 +302,7 @@ const pooledGeometries = [enemyPrismGeom, enemyCoreGeom, enemyWingGeom, enemyTel
 for (const g of pooledGeometries) g.userData.sharedGeometry = true;
 const tmpFireDir = new THREE.Vector3(), tmpFireOrigin = new THREE.Vector3(), tmpRayTo = new THREE.Vector3();
 const tmpFireEuler = new THREE.Euler(0, 0, 0, 'YXZ');
-const tmpMarkerVec = new THREE.Vector3(), tmpEnemyTo = new THREE.Vector3(), tmpWish = new THREE.Vector3(), tmpNext = new THREE.Vector3(), tmpFwd = new THREE.Vector3(), tmpRight = new THREE.Vector3(), tmpCameraOffset = new THREE.Vector3(0, 0.65, 0);
+const tmpMarkerVec = new THREE.Vector3(), tmpEnemyTo = new THREE.Vector3(), tmpWish = new THREE.Vector3(), tmpNext = new THREE.Vector3(), tmpFwd = new THREE.Vector3(), tmpRight = new THREE.Vector3(), tmpDropPos = new THREE.Vector3(), tmpCameraOffset = new THREE.Vector3(0, 0.65, 0);
 const tmpBulletMatrix = new THREE.Matrix4(), tmpBulletPos = new THREE.Vector3(), tmpBulletScale = new THREE.Vector3(1, 1, 1);
 const tmpEnemyCollider = { x: 0, z: 0, y0: 0, y1: 0, radius: 0 };
 const tmpPulseColor = new THREE.Color();
@@ -672,6 +672,19 @@ function makeTesseraPulseSlot() {
 }
 const tesseraPulsePool = Array.from({ length: TESSERA_PULSE_POOL }, makeTesseraPulseSlot);
 const notePickups = [];
+const NOTE_PICKUP_POOL = isMobile ? 10 : 16;
+let notePickupCursor = 0;
+const notePickupPool = [];
+for (let i = 0; i < NOTE_PICKUP_POOL; i++) {
+  const group = new THREE.Group(); group.name = 'pooled-memory-firefly-note'; group.visible = false;
+  const stem = new THREE.Mesh(noteStemGeom, noteMaterial); stem.name = 'memory-firefly-note-stem'; stem.position.y = 0.15; stem.rotation.z = -0.22;
+  const head = new THREE.Mesh(noteHeadGeom, noteMaterial); head.name = 'memory-firefly-note-head'; head.position.set(0.34, -0.50, 0); head.scale.set(1.25, 0.78, 1.0);
+  const flag = new THREE.Mesh(noteHeadGeom, noteMaterial); flag.name = 'memory-firefly-note-wing'; flag.position.set(-0.22, 0.78, 0); flag.scale.set(0.72, 0.42, 0.72);
+  const ring = new THREE.Mesh(noteRingGeom, noteGlowMaterial); ring.name = 'memory-firefly-note-orbit'; ring.rotation.x = Math.PI * 0.5;
+  stem.userData.sharedGeometry = head.userData.sharedGeometry = flag.userData.sharedGeometry = ring.userData.sharedGeometry = true;
+  group.add(stem, head, flag, ring); scene.add(group);
+  notePickupPool.push({ object: group, ring, baseY: 0, phase: i * 0.77, life: 0, active: false });
+}
 let lastFire = -999;
 function spawnBulletShard(origin, dir, life = 1.0) {
   const idx = bulletCursor++ % BULLET_POOL;
@@ -741,24 +754,32 @@ function spawnPulse(center, hex, n) {
   slot.points.visible = true;
   if (!pulses.includes(slot)) pulses.push(slot);
 }
+function releaseShatteredNote(n) {
+  n.active = false; n.life = 0; n.object.visible = false; n.object.position.set(0, -9999, 0);
+  const idx = notePickups.indexOf(n); if (idx >= 0) notePickups.splice(idx, 1);
+}
 function spawnShatteredNote(center) {
-  const group = new THREE.Group(); group.name = 'shattered-note-pickup';
-  const stem = new THREE.Mesh(noteStemGeom, noteMaterial); stem.name = 'shattered-note-stem'; stem.position.y = 0.15; stem.rotation.z = -0.22;
-  const head = new THREE.Mesh(noteHeadGeom, noteMaterial); head.name = 'shattered-note-head'; head.position.set(0.34, -0.50, 0); head.scale.set(1.25, 0.78, 1.0);
-  const flag = new THREE.Mesh(noteHeadGeom, noteMaterial); flag.name = 'shattered-note-flag'; flag.position.set(-0.22, 0.78, 0); flag.scale.set(0.72, 0.42, 0.72);
-  const ring = new THREE.Mesh(noteRingGeom, noteGlowMaterial); ring.name = 'shattered-note-resonance-ring'; ring.rotation.x = Math.PI * 0.5;
-  group.add(stem, head, flag, ring);
-  group.position.copy(center).add(new THREE.Vector3(0, 1.35, 0)); scene.add(group);
-  notePickups.push({ object: group, ring, baseY: group.position.y, pos: group.position.clone(), phase: Math.random() * Math.PI * 2, life: 18 });
+  // Memory firefly pickup pool: enemy drops now reuse hidden note glyphs instead
+  // of allocating/removing Mesh/Group/Vector3 objects on every kill. The cap also
+  // bounds radar/HUD work if the player kites enemies on Android.
+  const n = notePickupPool[notePickupCursor++ % notePickupPool.length];
+  if (n.active) releaseShatteredNote(n);
+  n.active = true; n.life = 18; n.phase += 0.61;
+  n.baseY = center.y + 1.35;
+  n.object.position.set(center.x, n.baseY, center.z);
+  n.object.rotation.set(0, 0, 0); n.ring.rotation.z = 0;
+  n.object.visible = true;
+  notePickups.push(n);
 }
 function collectShatteredNote(n) {
-  scene.remove(n.object); notePickups.splice(notePickups.indexOf(n), 1);
+  tmpDropPos.copy(n.object.position);
+  releaseShatteredNote(n);
   player.notes += 1; player.frequency = 1 + Math.floor(player.notes / 5);
   player.chorus = Math.min(3, player.chorus + 1);
   player.score += 35; bestScore = Math.max(bestScore, player.score);
   const hue = player.frequency % 2 ? 0x67e8f9 : 0xf0abfc;
-  bulletMat.color.setHex(hue); weaponBarrelMat.color.setHex(hue); spawnPulse(n.pos, 0xfbbf24, 42); beep('kill');
-  if (player.chorus >= 3) activateGlassChoir(n.pos);
+  bulletMat.color.setHex(hue); weaponBarrelMat.color.setHex(hue); spawnPulse(tmpDropPos, 0xfbbf24, 42); beep('kill');
+  if (player.chorus >= 3) activateGlassChoir(tmpDropPos);
   if (player.notes <= 5 || player.notes % 5 === 0) showMemorySubtitle(memoryLines[memoryIndex++ % memoryLines.length]);
 }
 function activateGlassChoir(center) {
@@ -837,7 +858,7 @@ function updateShatteredNotes(dt, now) {
     n.object.rotation.y += dt * 1.9; n.ring.rotation.z -= dt * 2.6;
     const d = n.object.position.distanceTo(player.pos);
     if (d < 3.0) { collectShatteredNote(n); continue; }
-    if (n.life <= 0) { scene.remove(n.object); notePickups.splice(i, 1); }
+    if (n.life <= 0) releaseShatteredNote(n);
   }
 }
 function updateEchoScars(dt, now) {
@@ -917,7 +938,7 @@ function spawnEnemies() {
 }
 function detonateEnemy(e, award = false) {
   const idx = enemies.indexOf(e); if (idx >= 0) enemies.splice(idx, 1);
-  const dropPos = e.pos.clone();
+  const dropPos = tmpDropPos.copy(e.pos);
   removeEnemy(e);
   if (award) { player.score += 100; bestScore = Math.max(bestScore, player.score); spawnShatteredNote(dropPos); }
   spawnPulse(dropPos, award ? 0x67e8f9 : 0xf0abfc, award ? 58 : 48);
