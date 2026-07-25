@@ -1203,13 +1203,14 @@ function getGateTarget(out) {
   return out.set(x, terrainHeight(x, z) + 4.8, z);
 }
 function updateGateArrow() {
-  const v = tmpGateTarget.copy(getGateTarget(tmpMarkerVec)).project(camera);
+  const gate = getGateTarget(tmpMarkerVec), meters = Math.max(0, Math.round(player.pos.distanceTo(gate) - 7));
+  const v = tmpGateTarget.copy(gate).project(camera);
   const behind = v.z < -1 || v.z > 1;
   const sx = THREE.MathUtils.clamp((v.x * 0.5 + 0.5) * innerWidth, 54, innerWidth - 54);
   const sy = THREE.MathUtils.clamp((-v.y * 0.5 + 0.5) * innerHeight, 54, innerHeight - 72);
   hud.gateArrow.style.left = `${behind ? innerWidth * 0.5 : sx}px`;
   hud.gateArrow.style.top = `${behind ? innerHeight * 0.18 : sy}px`;
-  hud.gateArrowText.textContent = player.chorusTimer > 0 ? 'OPEN GATE: CROSS' : `LOCKED GATE ${player.chorus}/5`;
+  hud.gateArrowText.textContent = player.chorusTimer > 0 ? `OPEN GATE: CROSS ${meters}m` : `LOCKED GATE ${player.chorus}/5 · ${meters}m`;
 }
 
 let radarLast = 0;
