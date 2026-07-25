@@ -57,6 +57,7 @@
     <div class="row"><span>health</span><span id="health">100</span></div>
     <div class="row"><span>score</span><span id="score">0</span></div>
     <div class="row"><span>notes / frequency</span><span id="notes">0 / I</span></div>
+    <div class="row"><span>glass choir</span><span id="choir">0/3 dormant</span></div>
     <div class="row"><span>best</span><span id="best">0</span></div>
     <div class="row"><span>chunks / splats</span><span id="chunks">0 / 0</span></div>
     <div class="row"><span>enemies</span><span id="enemies">0</span></div>
@@ -105,7 +106,7 @@ renderer.setClearColor(0x030712);
 document.body.appendChild(renderer.domElement);
 
 const hud = {
-  health: document.getElementById('health'), score: document.getElementById('score'), notes: document.getElementById('notes'), best: document.getElementById('best'),
+  health: document.getElementById('health'), score: document.getElementById('score'), notes: document.getElementById('notes'), choir: document.getElementById('choir'), best: document.getElementById('best'),
   chunks: document.getElementById('chunks'), enemies: document.getElementById('enemies'),
   perf: document.getElementById('perf'), webgl: document.getElementById('webgl'),
   lock: document.getElementById('lock'), damage: document.getElementById('damage'),
@@ -571,7 +572,7 @@ function updateChunks() {
   }
 }
 
-const player = { pos: new THREE.Vector3(0, terrainHeight(0,0) + 3.2, 0), vel: new THREE.Vector3(), yaw: 0, pitch: isMobile ? 0.52 : 0.36, health: 100, score: 0, notes: 0, frequency: 1, contactCooldown: 0 };
+const player = { pos: new THREE.Vector3(0, terrainHeight(0,0) + 3.2, 0), vel: new THREE.Vector3(), yaw: 0, pitch: isMobile ? 0.52 : 0.36, health: 100, score: 0, notes: 0, frequency: 1, chorus: 0, chorusTimer: 0, contactCooldown: 0 };
 const keys = new Set();
 document.addEventListener('keydown', e => keys.add(e.code));
 document.addEventListener('keyup', e => keys.delete(e.code));
@@ -684,10 +685,10 @@ function fire() {
   if (dead) return;
   unlockAudio();
   const now = performance.now();
-  if (now - lastFire < (isMobile ? 155 : 120)) return;
+  if (now - lastFire < (player.chorusTimer > 0 ? (isMobile ? 132 : 104) : (isMobile ? 155 : 120))) return;
   lastFire = now;
   const origin = tmpFireOrigin.copy(player.pos).add(tmpCameraOffset);
-  const shards = Math.min(3, player.frequency);
+  const shards = Math.min(3, player.frequency + (player.chorusTimer > 0 ? 1 : 0));
   for (let s = 0; s < shards; s++) {
     const spread = shards === 1 ? 0 : (s - (shards - 1) * 0.5) * 0.026;
     const dir = tmpFireDir.set(0, 0, -1).applyEuler(tmpFireEuler.set(player.pitch, player.yaw + spread, 0, 'YXZ'));
@@ -752,10 +753,20 @@ function spawnShatteredNote(center) {
 function collectShatteredNote(n) {
   scene.remove(n.object); notePickups.splice(notePickups.indexOf(n), 1);
   player.notes += 1; player.frequency = 1 + Math.floor(player.notes / 5);
+  player.chorus = Math.min(3, player.chorus + 1);
   player.score += 35; bestScore = Math.max(bestScore, player.score);
   const hue = player.frequency % 2 ? 0x67e8f9 : 0xf0abfc;
   bulletMat.color.setHex(hue); weaponBarrelMat.color.setHex(hue); spawnPulse(n.pos, 0xfbbf24, 42); beep('kill');
+  if (player.chorus >= 3) activateGlassChoir(n.pos);
   if (player.notes <= 5 || player.notes % 5 === 0) showMemorySubtitle(memoryLines[memoryIndex++ % memoryLines.length]);
+}
+function activateGlassChoir(center) {
+  player.chorus = 0;
+  player.chorusTimer = Math.max(player.chorusTimer, 8.0);
+  player.score += 75; bestScore = Math.max(bestScore, player.score);
+  weaponCoreMat.color.setHex(0x34d399); bulletMat.color.setHex(0x34d399); weaponBarrelMat.color.setHex(0x34d399);
+  spawnPulse(center, 0x34d399, isMobile ? 44 : 62);
+  showMemorySubtitle('KAI: The Glass Choir remembers your rhythm. Three notes become one louder wound.');
 }
 const bridgeEchoPool = [];
 let bridgeEchoCursor = 0, bridgeEchoTimer = 0, bridgeEchoIntroShown = false;
@@ -806,6 +817,16 @@ function updateBridgeEchoes(dt, now) {
     const s = Math.max(0.001, g.life / 1.05);
     g.object.scale.setScalar((0.28 + Math.min(player.frequency, 4) * 0.035) * (0.55 + s));
     if (g.life <= 0) g.object.visible = false;
+  }
+}
+function updateGlassChoir(dt, now) {
+  if (player.chorusTimer <= 0) return;
+  player.chorusTimer = Math.max(0, player.chorusTimer - dt);
+  const activeBeat = 0.72 + Math.sin(now * 0.010) * 0.18;
+  weaponCoreMat.color.setRGB(0.18 + activeBeat * 0.12, 0.78, 0.56 + activeBeat * 0.20);
+  if (player.chorusTimer <= 0) {
+    const hue = player.frequency % 2 ? 0x67e8f9 : 0xf0abfc;
+    bulletMat.color.setHex(hue); weaponBarrelMat.color.setHex(hue); weaponCoreMat.color.setHex(0xf0abfc);
   }
 }
 function updateShatteredNotes(dt, now) {
@@ -1076,7 +1097,7 @@ function updateRadar() {
   }
 }
 
-let last = performance.now(), fpsFrames = 0, fpsLast = last, fpsValue = 0, perfAdjustLast = last;
+let last = performance.now(), fpsFrames = 0, fpsLast = last, fpsValue = 0, perfAdjustLast = last, hudLast = 0;
 function applyRenderScale(nextScale) {
   const next = THREE.MathUtils.clamp(nextScale, MOBILE_MIN_RENDER_SCALE, MOBILE_RENDER_SCALE);
   if (Math.abs(next - renderScale) < 0.01) return;
@@ -1087,14 +1108,20 @@ function applyRenderScale(nextScale) {
 function frame(now) {
   const dt = Math.min(0.033, (now-last)/1000); last = now;
   if (dead) { deathTimer -= dt; updatePulses(dt); if (deathTimer <= 0) respawn(); }
-  else { if (isMobile && touch.fire) fire(); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateShatteredNotes(dt, now); updateBridgeEchoes(dt, now); updateEchoScars(dt, now); updateMemorySubtitle(dt); updateDamageOverlay(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
+  else { if (isMobile && touch.fire) fire(); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateShatteredNotes(dt, now); updateBridgeEchoes(dt, now); updateGlassChoir(dt, now); updateEchoScars(dt, now); updateMemorySubtitle(dt); updateDamageOverlay(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
   fpsFrames++; if (now - fpsLast > 500) { fpsValue = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now; }
   if (isMobile && now - perfAdjustLast > 3000 && fpsValue > 0) {
     perfAdjustLast = now;
     if (fpsValue < 40) applyRenderScale(renderScale - 0.05);
     else if (fpsValue > 52) applyRenderScale(renderScale + 0.03);
   }
-  updateWorldVfx(now); updateEnemyMarkers(); updateRadar(); hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.notes.textContent = `${player.notes} / ${'IVXLCDM'[Math.min(player.frequency - 1, 6)] || player.frequency}`; hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
+  updateWorldVfx(now); updateEnemyMarkers(); updateRadar();
+  if (now - hudLast > 100) {
+    hudLast = now;
+    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.notes.textContent = `${player.notes} / ${'IVXLCDM'[Math.min(player.frequency - 1, 6)] || player.frequency}`;
+    hud.choir.textContent = player.chorusTimer > 0 ? `OVERDRIVE ${player.chorusTimer.toFixed(1)}s` : `${player.chorus}/3 dormant`;
+    hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
+  }
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 function resizeGame() {
