@@ -56,8 +56,8 @@
     <div class="row"><span><b>ECHO TESSERA</b></span><span id="lock">CLICK</span></div>
     <div class="row"><span>health</span><span id="health">100</span></div>
     <div class="row"><span>score</span><span id="score">0</span></div>
-    <div class="row"><span>notes / frequency</span><span id="notes">0 / I</span></div>
-    <div class="row"><span>glass choir</span><span id="choir">0/3 dormant</span></div>
+    <div class="row"><span>notes to gate</span><span id="notes">0/5</span></div>
+    <div class="row"><span>next gate</span><span id="choir">LOCKED</span></div>
     <div class="row"><span>sync beat</span><span id="beat">listen</span></div>
     <div class="row"><span>best</span><span id="best">0</span></div>
     <div class="row"><span>chunks / splats</span><span id="chunks">0 / 0</span></div>
@@ -75,7 +75,7 @@
     <div id="bestScore" class="scoreLine">best 0</div>
     <button id="restartBtn">TAP TO RESTART</button>
   </div>
-  <div id="help">Desktop: click + WASD/mouse · Mobile: left thumb moves, right thumb aims, hold FIRE, JUMP · follow cyan resonance bridges</div>
+  <div id="help">loop: cross bridge → detune prisms → collect 5 notes → cross OPEN gate</div>
   <canvas id="radar" width="92" height="92" aria-hidden="true"></canvas>
   <div id="touchControls" aria-hidden="true">
     <div id="moveStick" class="stick"><div id="moveNub" class="nub"></div></div>
@@ -116,7 +116,7 @@ const hud = {
   fireBtn: document.getElementById('fireBtn'), jumpBtn: document.getElementById('jumpBtn'),
   deathOverlay: document.getElementById('deathOverlay'), finalScore: document.getElementById('finalScore'),
   bestScore: document.getElementById('bestScore'), restartBtn: document.getElementById('restartBtn'),
-  radar: document.getElementById('radar'), memorySubtitle: document.getElementById('memorySubtitle')
+  radar: document.getElementById('radar'), memorySubtitle: document.getElementById('memorySubtitle'), help: document.getElementById('help')
 };
 const gl = renderer.getContext();
 hud.webgl.textContent = gl && !gl.isContextLost() ? `${gl.getParameter(gl.VERSION).replace(/^WebGL\s*/, '')}` : 'FAILED';
@@ -799,11 +799,11 @@ function collectShatteredNote(n) {
   tmpDropPos.copy(n.object.position);
   releaseShatteredNote(n);
   player.notes += 1; player.frequency = 1 + Math.floor(player.notes / 5);
-  player.chorus = Math.min(3, player.chorus + 1);
+  player.chorus = Math.min(5, player.chorus + 1);
   player.score += 35; bestScore = Math.max(bestScore, player.score);
   const hue = player.frequency % 2 ? 0x67e8f9 : 0xf0abfc;
   bulletMat.color.setHex(hue); weaponBarrelMat.color.setHex(hue); spawnPulse(tmpDropPos, 0xfbbf24, 42); beep('kill');
-  if (player.chorus >= 3) activateGlassChoir(tmpDropPos);
+  if (player.chorus >= 5) activateGlassChoir(tmpDropPos);
   if (player.notes <= 5 || player.notes % 5 === 0) showMemorySubtitle(memoryLines[memoryIndex++ % memoryLines.length]);
 }
 function activateGlassChoir(center) {
@@ -812,7 +812,7 @@ function activateGlassChoir(center) {
   player.score += 75; bestScore = Math.max(bestScore, player.score);
   weaponCoreMat.color.setHex(0x34d399); bulletMat.color.setHex(0x34d399); weaponBarrelMat.color.setHex(0x34d399);
   spawnPulse(center, 0x34d399, isMobile ? 44 : 62);
-  showMemorySubtitle('KAI: The Glass Choir remembers your rhythm. Three notes become one louder wound.');
+  showMemorySubtitle('GATE OPEN: cross the cyan bridge while overdrive is singing.');
 }
 const bridgeEchoPool = [];
 let bridgeEchoCursor = 0, bridgeEchoTimer = 0, bridgeEchoIntroShown = false;
@@ -1197,8 +1197,9 @@ function frame(now) {
   updateWorldVfx(now); updateSyncBeat(dt, now); updateEnemyMarkers(now); updateRadar(now);
   if (now - hudLast > 100) {
     hudLast = now;
-    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.notes.textContent = `${player.notes} / ${'IVXLCDM'[Math.min(player.frequency - 1, 6)] || player.frequency}`;
-    hud.choir.textContent = player.chorusTimer > 0 ? `OVERDRIVE ${player.chorusTimer.toFixed(1)}s` : `${player.chorus}/3 dormant`;
+    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.notes.textContent = `${player.chorus}/5`;
+    hud.choir.textContent = player.chorusTimer > 0 ? `OPEN ${player.chorusTimer.toFixed(1)}s` : 'LOCKED';
+    hud.help.textContent = player.chorusTimer > 0 ? 'GATE OPEN: cross the cyan bridge to the next island' : `detune prisms and collect notes: ${player.chorus}/5 to open gate`;
     hud.beat.textContent = syncHitTimer > 0 ? 'SYNC HIT +65%' : (isSyncBeat(now) ? 'OPEN +65%' : 'wait');
     const activePulseCount = tesseraPulsePool.reduce((n, p) => n + (p.life > 0 ? 1 : 0), 0);
     hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
