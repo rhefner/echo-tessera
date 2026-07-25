@@ -63,6 +63,7 @@
     <div class="row"><span>score</span><span id="score">0</span></div>
     <div class="row"><span>combo</span><span id="combo">x1 / best x1</span></div>
     <div class="row"><span>notes to gate</span><span id="notes">0/5</span></div>
+    <div class="row"><span>route</span><span id="route">island 1</span></div>
     <div class="row"><span>next gate</span><span id="choir">LOCKED</span></div>
     <div class="row"><span>sync beat</span><span id="beat">listen</span></div>
     <div class="row"><span>best</span><span id="best">0</span></div>
@@ -115,7 +116,7 @@ renderer.setClearColor(0x030712);
 document.body.appendChild(renderer.domElement);
 
 const hud = {
-  health: document.getElementById('health'), score: document.getElementById('score'), combo: document.getElementById('combo'), notes: document.getElementById('notes'), choir: document.getElementById('choir'), beat: document.getElementById('beat'), best: document.getElementById('best'),
+  health: document.getElementById('health'), score: document.getElementById('score'), combo: document.getElementById('combo'), notes: document.getElementById('notes'), route: document.getElementById('route'), choir: document.getElementById('choir'), beat: document.getElementById('beat'), best: document.getElementById('best'),
   chunks: document.getElementById('chunks'), enemies: document.getElementById('enemies'),
   perf: document.getElementById('perf'), perfDetail: document.getElementById('perfDetail'), webgl: document.getElementById('webgl'),
   lock: document.getElementById('lock'), damage: document.getElementById('damage'),
@@ -601,7 +602,7 @@ function updateChunks() {
   }
 }
 
-const player = { pos: new THREE.Vector3(0, terrainHeight(0,0) + 3.2, 0), vel: new THREE.Vector3(), yaw: 0, pitch: isMobile ? 0.52 : 0.36, health: 100, score: 0, notes: 0, frequency: 1, chorus: 0, chorusTimer: 0, combo: 1, bestCombo: 1, contactCooldown: 0 };
+const player = { pos: new THREE.Vector3(0, terrainHeight(0,0) + 3.2, 0), vel: new THREE.Vector3(), yaw: 0, pitch: isMobile ? 0.52 : 0.36, health: 100, score: 0, notes: 0, frequency: 1, chorus: 0, chorusTimer: 0, gates: 0, combo: 1, bestCombo: 1, contactCooldown: 0 };
 const keys = new Set();
 document.addEventListener('keydown', e => keys.add(e.code));
 document.addEventListener('keyup', e => keys.delete(e.code));
@@ -821,6 +822,15 @@ function activateGlassChoir(center) {
   spawnPulse(center, 0x34d399, isMobile ? 44 : 62);
   showMemorySubtitle('GATE OPEN: cross the cyan bridge while overdrive is singing.');
 }
+function completeGateCrossing(target) {
+  player.gates += 1;
+  player.chorus = 0; player.chorusTimer = 0;
+  player.score += 220 + player.gates * 40; bestScore = Math.max(bestScore, player.score);
+  player.frequency = Math.max(player.frequency, 1 + player.gates);
+  spawnPulse(target, 0x34d399, isMobile ? 58 : 82);
+  clearSpawnCampers();
+  showMemorySubtitle(`GATE CLEARED: island ${player.gates + 1} tuned. Next gate is ahead.`);
+}
 const bridgeEchoPool = [];
 let bridgeEchoCursor = 0, bridgeEchoTimer = 0, bridgeEchoIntroShown = false;
 const BRIDGE_ECHO_POOL = isMobile ? 14 : 22;
@@ -874,6 +884,9 @@ function updateBridgeEchoes(dt, now) {
 }
 function updateGlassChoir(dt, now) {
   if (player.chorusTimer <= 0) return;
+  const gate = getGateTarget(tmpGateTarget);
+  const dx = gate.x - player.pos.x, dz = gate.z - player.pos.z;
+  if (dx * dx + dz * dz < 7.5 * 7.5) { completeGateCrossing(gate); return; }
   player.chorusTimer = Math.max(0, player.chorusTimer - dt);
   const activeBeat = 0.72 + Math.sin(now * 0.010) * 0.18;
   weaponCoreMat.color.setRGB(0.18 + activeBeat * 0.12, 0.78, 0.56 + activeBeat * 0.20);
@@ -1160,8 +1173,7 @@ function getGateTarget(out) {
   // Low-cost objective contract: the visible gate beacon always lives on the
   // next cyan bridge in front of the current shard. Before unlock, it says where
   // the locked goal is; after five notes it becomes the route to cross.
-  const pcx = Math.floor(player.pos.x / CHUNK), pcz = Math.floor(player.pos.z / CHUNK);
-  const x = pcx * CHUNK, z = pcz * CHUNK - CHUNK * (player.chorusTimer > 0 ? 0.62 : 0.24);
+  const x = 0, z = -CHUNK * (player.gates + (player.chorusTimer > 0 ? 1.0 : 0.72));
   return out.set(x, terrainHeight(x, z) + 4.8, z);
 }
 function updateGateArrow() {
@@ -1228,7 +1240,7 @@ function frame(now) {
   updateWorldVfx(now); updateSyncBeat(dt, now); updateEnemyMarkers(now); updateRadar(now);
   if (now - hudLast > 100) {
     hudLast = now;
-    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${player.bestCombo}`; hud.notes.textContent = `${player.chorus}/5`;
+    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${player.bestCombo}`; hud.notes.textContent = `${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}`;
     hud.choir.textContent = player.chorusTimer > 0 ? `OPEN ${player.chorusTimer.toFixed(1)}s` : 'LOCKED'; updateGateArrow();
     hud.help.textContent = player.chorusTimer > 0 ? 'GATE OPEN: cross the cyan bridge to the next island' : `detune prisms and collect notes: ${player.chorus}/5 to open gate`;
     hud.beat.textContent = syncHitTimer > 0 ? 'SYNC HIT +65%' : (isSyncBeat(now) ? 'OPEN +65%' : 'wait');
