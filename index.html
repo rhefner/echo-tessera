@@ -1082,6 +1082,7 @@ function resolveWorldCollision(pos) {
   for (const e of enemies) {
     tmpEnemyCollider.x = e.pos.x; tmpEnemyCollider.z = e.pos.z; tmpEnemyCollider.y0 = e.pos.y - 1.5; tmpEnemyCollider.y1 = e.pos.y + 2.8; tmpEnemyCollider.radius = e.radius * 0.34;
     if (resolveCylinderCollision(pos, tmpEnemyCollider, PLAYER_RADIUS)) {
+      player.health -= 18; player.combo = 1; flashDamageOverlay(0.12);
       detonateEnemy(e, false);
     }
   }
