@@ -974,8 +974,9 @@ function makeEnemy(x,z, opts = {}) {
   const marker = document.createElement('div'); marker.className = 'enemyMarker';
   const bar = document.createElement('div'); bar.className = 'enemyBar'; const fill = document.createElement('div'); fill.className = 'enemyFill';
   bar.appendChild(fill); marker.appendChild(bar); document.body.appendChild(marker);
-  const hp = opts.hp || 100;
-  return { object: group, body, core, wingL, wingR, telegraph, pos: base, hp, maxHp: hp, radius: 3.8, speed: opts.speed || (4.4 + Math.random()*1.8), marker, healthFill: fill, tutorial: !!opts.tutorial, humPhase: Math.random() * Math.PI * 2 };
+  const gateBoost = Math.min(player.gates, 4);
+  const hp = opts.hp || 100 + gateBoost * 18;
+  return { object: group, body, core, wingL, wingR, telegraph, pos: base, hp, maxHp: hp, radius: 3.8, speed: opts.speed || (4.4 + Math.random()*1.8 + gateBoost * 0.55), marker, healthFill: fill, tutorial: !!opts.tutorial, humPhase: Math.random() * Math.PI * 2 };
 }
 const gateMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.92, depthWrite: false });
 const gateRingMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.64, depthWrite: false });

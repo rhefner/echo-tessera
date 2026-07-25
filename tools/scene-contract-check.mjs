@@ -66,6 +66,8 @@ assert('detune burst VFX are pooled and bounded', /const TESSERA_PULSE_POOL = is
 assert('detune burst update avoids geometry disposal churn', /function updatePulses\(dt\) \{[\s\S]*p\.points\.geometry\.attributes\.opacity\.needsUpdate = true;[\s\S]*p\.points\.visible = false/.test(html) && !/function updatePulses[\s\S]*geometry\.dispose\(\)/.test(html));
 assert('spawnPulse reuses arrays without vector allocation', /const ax = hash32\(i,1\)-\.5/.test(functionChunk('spawnPulse')) && !/new THREE\.Vector3/.test(functionChunk('spawnPulse')) && !/makePoints/.test(functionChunk('spawnPulse')));
 
+assert('gate progression escalates prism hp and speed without new geometry', /const gateBoost = Math\.min\(player\.gates, 4\);/.test(html) && /const hp = opts\.hp \|\| 100 \+ gateBoost \* 18;/.test(html) && /speed: opts\.speed \|\| \(4\.4 \+ Math\.random\(\)\*1\.8 \+ gateBoost \* 0\.55\)/.test(html) && !/new THREE\./.test(functionChunk('spawnEnemies')));
+
 // Formula sanity checks mirrored from the game for initial visibility expectations.
 function terrainHeight(x, z) { return -4 + Math.sin(x * 0.055) * 4 + Math.cos(z * 0.062) * 3 + Math.sin((x + z) * 0.031) * 2; }
 const player = { x: 0, y: terrainHeight(0, 0) + 3.2, z: 0, yaw: 0, pitch: 0.52 };
