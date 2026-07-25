@@ -977,6 +977,19 @@ function makeEnemy(x,z, opts = {}) {
   const hp = opts.hp || 100;
   return { object: group, body, core, wingL, wingR, telegraph, pos: base, hp, maxHp: hp, radius: 3.8, speed: opts.speed || (4.4 + Math.random()*1.8), marker, healthFill: fill, tutorial: !!opts.tutorial, humPhase: Math.random() * Math.PI * 2 };
 }
+const gateMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.92, depthWrite: false });
+const gateRingMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.64, depthWrite: false });
+const resonanceGate = new THREE.Group(); resonanceGate.name = 'visible-resonance-gate';
+const gateCore = new THREE.Mesh(shardBeaconGeom, gateMaterial); gateCore.name = 'resonance-gate-core'; gateCore.userData.sharedGeometry = true;
+const gateRing = new THREE.Mesh(shardBeaconRingGeom, gateRingMaterial); gateRing.name = 'resonance-gate-ring'; gateRing.userData.sharedGeometry = true; gateRing.rotation.x = Math.PI * 0.5;
+resonanceGate.add(gateCore, gateRing); scene.add(resonanceGate);
+function updateResonanceGate(now) {
+  const gate = getGateTarget(tmpGateTarget), open = player.chorusTimer > 0;
+  resonanceGate.position.copy(gate); resonanceGate.scale.setScalar((open ? 1.65 : 1.16) + Math.sin(now * 0.004) * 0.12);
+  gateCore.rotation.y += 0.012; gateRing.rotation.z += open ? 0.045 : 0.018;
+  gateMaterial.color.setHex(open ? 0x34d399 : 0xfbbf24); gateRingMaterial.color.setHex(open ? 0x67e8f9 : 0xfbbf24);
+  gateMaterial.opacity = open ? 1.0 : 0.86; gateRingMaterial.opacity = open ? 0.82 : 0.58;
+}
 let markerLast = 0;
 function updateEnemyMarkers(now) {
   if (now - markerLast < (isMobile ? 120 : 80)) return;
@@ -1243,7 +1256,7 @@ function frame(now) {
     if (fpsValue < 40) applyRenderScale(renderScale - 0.05);
     else if (fpsValue > 52) applyRenderScale(renderScale + 0.03);
   }
-  updateWorldVfx(now); updateSyncBeat(dt, now); updateEnemyMarkers(now); updateRadar(now);
+  updateWorldVfx(now); updateResonanceGate(now); updateSyncBeat(dt, now); updateEnemyMarkers(now); updateRadar(now);
   if (now - hudLast > 100) {
     hudLast = now;
     hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${player.bestCombo}`; hud.notes.textContent = `${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}`;
