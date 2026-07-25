@@ -12,6 +12,7 @@ const budgets = [
   ['index.html <= 100KB hard budget', indexBytes <= 100_000, `${indexBytes} bytes`],
   ['index.html <= 80KB current target', indexBytes <= 80_000, `${indexBytes} bytes`],
   ['mobile enemy cap <= 4', (() => { const m = /MAX_ENEMIES = isMobile \? ([0-9]+) : ([0-9]+);/.exec(html); return m && Number(m[1]) <= 4; })(), /MAX_ENEMIES = isMobile \? [0-9]+ : [0-9]+;/.exec(html)?.[0] || 'missing'],
+  ['star field trimmed for vow-stone draw budget', /STAR_COUNT = isMobile \? 260 : 760/.test(html), /STAR_COUNT = isMobile \? [0-9]+ : [0-9]+/.exec(html)?.[0] || 'missing'],
   ['mobile render scale cap <= 0.75', /const MOBILE_RENDER_SCALE = 0\.75;/.test(html), 'MOBILE_RENDER_SCALE'],
   ['adaptive render floor >= 0.65', /const MOBILE_MIN_RENDER_SCALE = 0\.65;/.test(html), 'MOBILE_MIN_RENDER_SCALE'],
   ['draw call HUD uses renderer.info.render.calls', /renderer\.info\.render\.calls/.test(html) && /id="perfDetail"/.test(html), 'perfDetail'],
@@ -24,6 +25,7 @@ const budgets = [
   ['bullet loop has no geometry allocation', !/new THREE\.(?:BufferGeometry|Mesh|Points|Sprite|BoxGeometry|ConeGeometry|SphereGeometry|TorusGeometry|OctahedronGeometry)/.test(updateBulletsChunk), 'updateBullets'],
   ['fire path has no per-shot mesh churn', !/new THREE\.Mesh\(/.test(fireChunk) && !/new THREE\.BufferGeometry\(/.test(fireChunk), 'fire'],
   ['sync beat weakpoint uses shared material/state only', /function updateSyncBeat\(dt, now\)/.test(html) && !/new THREE\./.test(script.slice(script.indexOf('function updateSyncBeat('), script.indexOf('function updateShatteredNotes('))), 'updateSyncBeat'],
+  ['origin vow stones are one instanced draw and bounded', /const VOW_STONE_COUNT = 4;/.test(html) && /new THREE\.InstancedMesh\(shardBeaconGeom, vowStoneMaterial, VOW_STONE_COUNT\)/.test(html) && !/new THREE\./.test(script.slice(script.indexOf('function updateVowStones('), script.indexOf('\n\nconst enemies'))), 'vow stones'],
   ['screenshot capture script exists in repo', existsSync(new URL('capture-snapshots.py', import.meta.url)), 'tools/capture-snapshots.py'],
 ];
 

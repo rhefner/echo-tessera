@@ -284,6 +284,7 @@ const enemyWingMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, map: en
 const enemyTelegraphMaterial = new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.58, depthWrite: false });
 const noteMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, map: noteTexture, transparent: true, opacity: 0.95 });
 const noteGlowMaterial = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.42, depthWrite: false });
+const vowStoneMaterial = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.86, depthWrite: false });
 const enemyPrismGeom = new THREE.OctahedronGeometry(1.25, 0);
 const enemyCoreGeom = new THREE.OctahedronGeometry(0.58, 0);
 const enemyWingGeom = new THREE.ConeGeometry(0.78, 1.95, 3);
@@ -477,11 +478,30 @@ function addEchoScars(group, chunkScars, cx, cz, seed) {
 
 const CHUNK = 42, RADIUS = isMobile ? 2 : 3;
 const START_BEACON_RADIUS = isMobile ? 2 : 1;
-const TERRAIN_SPLATS = isMobile ? 760 : 1100, SPIRES = isMobile ? 7 : 10, SPIRE_POINTS = isMobile ? 32 : 48, STAR_COUNT = isMobile ? 320 : 900, MAX_ENEMIES = isMobile ? 4 : 7;
+const TERRAIN_SPLATS = isMobile ? 760 : 1100, SPIRES = isMobile ? 7 : 10, SPIRE_POINTS = isMobile ? 32 : 48, STAR_COUNT = isMobile ? 260 : 760, MAX_ENEMIES = isMobile ? 4 : 7;
 const chunks = new Map();
+let totalSplats = 0;
 const colliders = [];
 const PLAYER_RADIUS = 1.0, PLAYER_HEIGHT = 2.4;
-let totalSplats = 0;
+const VOW_STONE_COUNT = 4;
+const vowStonePositions = new Float32Array([0, 0, -14, 14, 0, 2, -12, 0, 14, 26, 0, -22]);
+const vowStoneSeen = new Uint8Array(VOW_STONE_COUNT);
+const vowStoneLines = [
+  'KAI: Four vow-stones anchor the first island. Touch them before the Hive learns your footstep.',
+  'VOSS: A shooter is a ritual with recoil. Aim, listen, move.',
+  'HIVE: We archived your name as static. Retrieve the notes if you disagree.',
+  'KAI: The bridges are blue because memory chose a direction.'
+];
+const vowStoneMesh = new THREE.InstancedMesh(shardBeaconGeom, vowStoneMaterial, VOW_STONE_COUNT);
+vowStoneMesh.name = 'instanced-origin-vow-stones';
+vowStoneMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+for (let i = 0; i < VOW_STONE_COUNT; i++) {
+  const base = i * 3, x = vowStonePositions[base], z = vowStonePositions[base + 2], y = terrainHeight(x, z) + 2.1;
+  vowStonePositions[base + 1] = y;
+  tmpBulletMatrix.compose(tmpBulletPos.set(x, y, z), camera.quaternion, tmpBulletScale.set(1.55, 1.55, 1.55));
+  vowStoneMesh.setMatrixAt(i, tmpBulletMatrix);
+}
+vowStoneMesh.instanceMatrix.needsUpdate = true; scene.add(vowStoneMesh);
 function generateChunk(cx, cz) {
   const pos = [], col = [], size = [], opa = [];
   const seed = Math.floor(hash32(cx, cz) * 1e6);
@@ -888,6 +908,18 @@ function updateEchoScars(dt, now) {
     }
   }
 }
+function updateVowStones(dt, now) {
+  for (let i = 0; i < VOW_STONE_COUNT; i++) {
+    if (vowStoneSeen[i]) continue;
+    const base = i * 3, dx = vowStonePositions[base] - player.pos.x, dz = vowStonePositions[base + 2] - player.pos.z;
+    if (dx * dx + dz * dz < 4.8 * 4.8) {
+      vowStoneSeen[i] = 1;
+      player.score += 15; bestScore = Math.max(bestScore, player.score);
+      spawnPulse(tmpDropPos.set(vowStonePositions[base], vowStonePositions[base + 1], vowStonePositions[base + 2]), 0x22d3ee, isMobile ? 24 : 36);
+      showMemorySubtitle(vowStoneLines[i]);
+    }
+  }
+}
 
 const enemies = [];
 function makeEnemy(x,z, opts = {}) {
@@ -1111,6 +1143,7 @@ function updateWorldVfx(now) {
   // Shared material pulse keeps all resonance bridges alive-looking with one cheap value change.
   bridgeDeckMaterial.opacity = (isMobile ? 0.28 : 0.22) + Math.sin(now * 0.0022) * 0.06;
   echoScarMaterial.opacity = (isMobile ? 0.62 : 0.50) + Math.sin(now * 0.0020) * 0.10;
+  vowStoneMaterial.opacity = (isMobile ? 0.72 : 0.66) + Math.sin(now * 0.0031) * 0.12;
 }
 
 let radarLast = 0;
@@ -1136,6 +1169,11 @@ function updateRadar(now) {
     const rx = THREE.MathUtils.clamp(dx / 90, -1, 1) * 38, rz = THREE.MathUtils.clamp(dz / 90, -1, 1) * 38;
     ctx.strokeStyle = s.seen ? '#a78bfa' : '#f0abfc'; ctx.beginPath(); ctx.rect(cx+rx-2.5, cy+rz-2.5, 5, 5); ctx.stroke();
   }
+  for (let i = 0; i < VOW_STONE_COUNT; i++) {
+    const base = i * 3, dx = vowStonePositions[base] - player.pos.x, dz = vowStonePositions[base + 2] - player.pos.z;
+    const rx = THREE.MathUtils.clamp(dx / 90, -1, 1) * 38, rz = THREE.MathUtils.clamp(dz / 90, -1, 1) * 38;
+    ctx.strokeStyle = vowStoneSeen[i] ? '#22d3ee' : '#fef08a'; ctx.beginPath(); ctx.moveTo(cx+rx, cy+rz-4); ctx.lineTo(cx+rx-4, cy+rz+3); ctx.lineTo(cx+rx+4, cy+rz+3); ctx.closePath(); ctx.stroke();
+  }
 }
 
 let last = performance.now(), fpsFrames = 0, fpsLast = last, fpsValue = 0, perfAdjustLast = last, hudLast = 0;
@@ -1149,7 +1187,7 @@ function applyRenderScale(nextScale) {
 function frame(now) {
   const dt = Math.min(0.033, (now-last)/1000); last = now;
   if (dead) { deathTimer -= dt; updatePulses(dt); if (deathTimer <= 0) respawn(); }
-  else { if (isMobile && touch.fire) fire(); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateShatteredNotes(dt, now); updateBridgeEchoes(dt, now); updateGlassChoir(dt, now); updateEchoScars(dt, now); updateMemorySubtitle(dt); updateDamageOverlay(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
+  else { if (isMobile && touch.fire) fire(); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateShatteredNotes(dt, now); updateBridgeEchoes(dt, now); updateGlassChoir(dt, now); updateEchoScars(dt, now); updateVowStones(dt, now); updateMemorySubtitle(dt); updateDamageOverlay(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
   fpsFrames++; if (now - fpsLast > 500) { fpsValue = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now; }
   if (isMobile && now - perfAdjustLast > 3000 && fpsValue > 0) {
     perfAdjustLast = now;
