@@ -738,7 +738,7 @@ function rayDamage(origin, dir, damageScale = 1) {
   if (best) {
     const synced = isSyncBeat(performance.now());
     best.hp -= Math.round(34 * damageScale * (synced ? 1.65 : 1));
-    if (synced) { syncHitTimer = 0.72; player.score += 7; bestScore = Math.max(bestScore, player.score); }
+    if (synced) { syncHitTimer = 0.72; best.syncDrop = true; player.score += 7; bestScore = Math.max(bestScore, player.score); }
     spawnPulse(best.pos, synced ? 0x34d399 : 0xff4de3, synced ? 42 : 32);
     if (best.hp <= 0) killEnemy(best);
   }
@@ -1015,7 +1015,8 @@ function detonateEnemy(e, award = false) {
   removeEnemy(e);
   if (award) {
     player.combo = Math.min(9, player.combo + 1); player.bestCombo = Math.max(player.bestCombo, player.combo);
-    player.score += 80 + player.combo * 22; bestScore = Math.max(bestScore, player.score); spawnShatteredNote(dropPos);
+    player.score += 80 + player.combo * 22 + (e.syncDrop ? 35 : 0); bestScore = Math.max(bestScore, player.score); spawnShatteredNote(dropPos);
+    if (e.syncDrop) { tmpDropPos.copy(dropPos); tmpDropPos.x += 1.8; spawnShatteredNote(tmpDropPos); }
   } else player.combo = 1;
   spawnPulse(dropPos, award ? 0x67e8f9 : 0xf0abfc, award ? 58 : 48);
   beep(award ? 'kill' : 'damage');

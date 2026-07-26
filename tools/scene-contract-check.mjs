@@ -73,6 +73,7 @@ assert('spawnPulse reuses arrays without vector allocation', /const ax = hash32\
 assert('gate progression escalates prism hp and speed without new geometry', /const gateBoost = Math\.min\(player\.gates, 4\);/.test(html) && /const hp = opts\.hp \|\| 100 \+ gateBoost \* 18;/.test(html) && /speed: opts\.speed \|\| \(4\.4 \+ Math\.random\(\)\*1\.8 \+ gateBoost \* 0\.55\)/.test(html) && !/new THREE\./.test(functionChunk('spawnEnemies')));
 
 assert('touch look wheel repeats while held', /const LOOK_DEAD_ZONE = isMobile \? 0\.08 : 0;/.test(html) && /const TOUCH_LOOK_RATE_X = isMobile \? 2\.85 : 0;/.test(html) && /touch\.look\.x = clampStick\(dx\); touch\.look\.y = clampStick\(dy\)/.test(html) && /function updateTouchLook\(dt\) \{[\s\S]*player\.yaw -= lx \* TOUCH_LOOK_RATE_X \* dt;[\s\S]*player\.pitch = THREE\.MathUtils\.clamp\(player\.pitch - ly \* TOUCH_LOOK_RATE_Y \* dt/.test(html) && /updateTouchLook\(dt\); updatePlayer\(dt\)/.test(html) && !/new THREE\./.test(functionChunk('updateTouchLook')));
+assert('sync beat kill drops a bonus note toward gate', /best\.syncDrop = true/.test(html) && /e\.syncDrop \? 35 : 0/.test(html) && /if \(e\.syncDrop\) \{ tmpDropPos\.copy\(dropPos\); tmpDropPos\.x \+= 1\.8; spawnShatteredNote\(tmpDropPos\); \}/.test(html) && !/new THREE\./.test(functionChunk('detonateEnemy')));
 
 // Formula sanity checks mirrored from the game for initial visibility expectations.
 function terrainHeight(x, z) { return -4 + Math.sin(x * 0.055) * 4 + Math.cos(z * 0.062) * 3 + Math.sin((x + z) * 0.031) * 2; }
