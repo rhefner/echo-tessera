@@ -78,6 +78,8 @@ assert('gate progression escalates prism hp and speed without new geometry', /co
 assert('touch look wheel repeats while held', /const LOOK_DEAD_ZONE = isMobile \? 0\.08 : 0;/.test(html) && /const TOUCH_LOOK_RATE_X = isMobile \? 2\.85 : 0;/.test(html) && /touch\.look\.x = clampStick\(dx\); touch\.look\.y = clampStick\(dy\)/.test(html) && /function updateTouchLook\(dt\) \{[\s\S]*player\.yaw -= lx \* TOUCH_LOOK_RATE_X \* dt;[\s\S]*player\.pitch = THREE\.MathUtils\.clamp\(player\.pitch - ly \* TOUCH_LOOK_RATE_Y \* dt/.test(html) && /updateTouchLook\(dt\); updatePlayer\(dt\)/.test(html) && !/new THREE\./.test(functionChunk('updateTouchLook')));
 assert('sync beat kill drops a bonus note toward gate', /best\.syncDrop = true/.test(html) && /e\.syncDrop \? 35 : 0/.test(html) && /if \(e\.syncDrop\) \{ tmpDropPos\.copy\(dropPos\); tmpDropPos\.x \+= 1\.8; spawnShatteredNote\(tmpDropPos\); \}/.test(html) && !/new THREE\./.test(functionChunk('detonateEnemy')));
 
+assert('crystals visibly punch-scale on every hit without allocations', /best\.hitFlash = 0\.18/.test(html) && /hitFlash: 0/.test(html) && /e\.hitFlash = Math\.max\(0, e\.hitFlash - dt\);/.test(html) && /e\.core\.scale\.setScalar\(\(1\.0 \+ Math\.sin\(beat \* 1\.7\) \* 0\.16\) \* hit\)/.test(html) && !/new THREE\./.test(functionChunk('updateEnemies')));
+
 // Formula sanity checks mirrored from the game for initial visibility expectations.
 function terrainHeight(x, z) { return -4 + Math.sin(x * 0.055) * 4 + Math.cos(z * 0.062) * 3 + Math.sin((x + z) * 0.031) * 2; }
 const player = { x: 0, y: terrainHeight(0, 0) + 3.2, z: 0, yaw: 0, pitch: 0.52 };

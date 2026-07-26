@@ -738,7 +738,7 @@ function rayDamage(origin, dir, damageScale = 1) {
   }
   if (best) {
     const synced = isSyncBeat(performance.now());
-    best.hp -= Math.round(34 * damageScale * (synced ? 1.65 : 1));
+    best.hp -= Math.round(34 * damageScale * (synced ? 1.65 : 1)); best.hitFlash = 0.18;
     if (synced) { syncHitTimer = 0.72; best.syncDrop = true; player.score += 7; bestScore = Math.max(bestScore, player.score); }
     spawnPulse(best.pos, synced ? 0x34d399 : 0xff4de3, synced ? 42 : 32);
     if (best.hp <= 0) killEnemy(best);
@@ -962,7 +962,7 @@ function makeEnemy(x,z, opts = {}) {
   bar.appendChild(fill); marker.appendChild(bar); document.body.appendChild(marker);
   const gateBoost = Math.min(player.gates, 4);
   const hp = opts.hp || 100 + gateBoost * 18;
-  return { object: group, body, core, wingL, wingR, telegraph, pos: base, hp, maxHp: hp, radius: 3.8, speed: opts.speed || (4.4 + Math.random()*1.8 + gateBoost * 0.55), marker, healthFill: fill, tutorial: !!opts.tutorial, humPhase: Math.random() * Math.PI * 2 };
+  return { object: group, body, core, wingL, wingR, telegraph, pos: base, hp, maxHp: hp, radius: 3.8, speed: opts.speed || (4.4 + Math.random()*1.8 + gateBoost * 0.55), marker, healthFill: fill, tutorial: !!opts.tutorial, humPhase: Math.random() * Math.PI * 2, hitFlash: 0 };
 }
 const gateMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.92, depthWrite: false });
 const gateRingMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.64, depthWrite: false });
@@ -1132,10 +1132,12 @@ function updateEnemies(dt) {
     const to = tmpEnemyTo.copy(player.pos).sub(e.pos); const dist = to.length(); to.y = 0; if (to.lengthSq()) to.normalize();
     e.pos.addScaledVector(to, e.speed * dt); e.pos.y = THREE.MathUtils.damp(e.pos.y, terrainHeight(e.pos.x,e.pos.z)+2.3+Math.sin(now/280+e.speed)*.8, 4, dt);
     e.object.position.copy(e.pos); e.object.rotation.y += dt * 1.2;
+    e.hitFlash = Math.max(0, e.hitFlash - dt);
+    const hit = e.hitFlash > 0 ? 1 + e.hitFlash * 3.2 : 1;
     const beat = now * 0.006 + e.humPhase;
     const pulse = 1 + Math.sin(beat) * 0.10;
-    e.body.scale.set(0.95 * pulse, 1.36 * (1 + Math.sin(beat + 1.4) * 0.07), 0.95 * pulse);
-    e.core.scale.setScalar(1.0 + Math.sin(beat * 1.7) * 0.16);
+    e.body.scale.set(0.95 * pulse * hit, 1.36 * (1 + Math.sin(beat + 1.4) * 0.07) * hit, 0.95 * pulse * hit);
+    e.core.scale.setScalar((1.0 + Math.sin(beat * 1.7) * 0.16) * hit);
     e.wingL.rotation.y = Math.PI * 0.18 + Math.sin(beat) * 0.24;
     e.wingR.rotation.y = -Math.PI * 0.18 - Math.sin(beat) * 0.24;
     const charge = THREE.MathUtils.clamp(1 - (dist - 3.2) / 8.0, 0, 1);

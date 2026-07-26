@@ -78,7 +78,8 @@ const checks = [
   ['bridge decks use shared geometry scale not per-bridge churn', /const sharedBridgeDeckGeom = new THREE\.BoxGeometry\(1, 1, 1\);/.test(html) && /new THREE\.Mesh\(sharedBridgeDeckGeom, bridgeDeckMaterial\)/.test(html) && /deck\.scale\.set\(axis === 'x' \? length : 1\.15, 0\.10, axis === 'z' \? length : 1\.15\)/.test(html) && !/new THREE\.BoxGeometry/.test(functionChunk('makeResonanceBridge'))],
   ['hot loops reuse vector temps', /tmpWish\.set\(0, 0, 0\)/.test(html) && /tmpNext\.copy\(player\.pos\)\.addScaledVector/.test(html) && /tmpEnemyTo\.copy\(player\.pos\)\.sub\(e\.pos\)/.test(html) && /tmpMarkerVec\.copy\(e\.pos\)/.test(html) && /tmpEnemyCollider\.x = e\.pos\.x/.test(html)],
   ['damage overlay uses frame timer not per-hit timeout', /let damageFlashTimer = 0;/.test(html) && /function flashDamageOverlay/.test(html) && /function updateDamageOverlay\(dt\)/.test(html) && /updateDamageOverlay\(dt\)/.test(html) && !/setTimeout\(\(\)=>hud\.damage/.test(html)],
-  ['pooled/shared geometry survives cleanup', /pooledGeometries = \[enemyPrismGeom/.test(html) && /g\.userData\.sharedGeometry = true/.test(html) && /!o\.geometry\.userData\.sharedGeometry/.test(html)]
+  ['pooled/shared geometry survives cleanup', /pooledGeometries = \[enemyPrismGeom/.test(html) && /g\.userData\.sharedGeometry = true/.test(html) && /!o\.geometry\.userData\.sharedGeometry/.test(html)],
+  ['enemy hit flash is state-only combat feedback', /best\.hitFlash = 0\.18/.test(html) && /hitFlash: 0/.test(html) && /const hit = e\.hitFlash > 0 \? 1 \+ e\.hitFlash \* 3\.2 : 1;/.test(html) && /e\.body\.scale\.set\(0\.95 \* pulse \* hit/.test(html)]
 ];
 const failed = checks.filter(([, ok]) => !ok);
 for (const [name, ok] of checks) console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`);
