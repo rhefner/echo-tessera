@@ -1,3 +1,4 @@
 screenshots/*.png
+screenshots/*.html
 __pycache__/
 tools/__pycache__/
