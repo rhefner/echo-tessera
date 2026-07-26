@@ -63,6 +63,7 @@
     <div class="row"><span>health</span><span id="health">100</span></div>
     <div class="row"><span>score</span><span id="score">0</span></div>
     <div class="row"><span>combo</span><span id="combo">x1 / best x1</span></div>
+    <div class="row"><span>goal</span><span id="goal">shoot crystals</span></div>
     <div class="row"><span>gate notes</span><span id="notes">0/5</span></div>
     <div class="row"><span>route</span><span id="route">island 1</span></div>
     <div class="row"><span>next gate</span><span id="choir">LOCKED</span></div>
@@ -117,7 +118,7 @@ renderer.setClearColor(0x030712);
 document.body.appendChild(renderer.domElement);
 
 const hud = {
-  health: document.getElementById('health'), score: document.getElementById('score'), combo: document.getElementById('combo'), notes: document.getElementById('notes'), route: document.getElementById('route'), choir: document.getElementById('choir'), beat: document.getElementById('beat'), best: document.getElementById('best'),
+  health: document.getElementById('health'), score: document.getElementById('score'), combo: document.getElementById('combo'), goal: document.getElementById('goal'), notes: document.getElementById('notes'), route: document.getElementById('route'), choir: document.getElementById('choir'), beat: document.getElementById('beat'), best: document.getElementById('best'),
   chunks: document.getElementById('chunks'), enemies: document.getElementById('enemies'),
   perf: document.getElementById('perf'), perfDetail: document.getElementById('perfDetail'), webgl: document.getElementById('webgl'),
   lock: document.getElementById('lock'), damage: document.getElementById('damage'),
@@ -1254,7 +1255,7 @@ function frame(now) {
   updateWorldVfx(now); updateResonanceGate(now); updateSyncBeat(dt, now); updateEnemyMarkers(now); updateRadar(now);
   if (now - hudLast > 100) {
     hudLast = now;
-    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${player.bestCombo}`; hud.notes.textContent = `${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}`;
+    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${player.bestCombo}`; hud.goal.textContent = player.gateOpen ? 'follow ◆' : (player.chorus >= 4 ? 'grab key note' : 'shoot crystals'); hud.notes.textContent = `${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}`;
     hud.choir.textContent = player.gateOpen ? (player.chorusTimer > 0 ? `OPEN +${player.chorusTimer.toFixed(1)}s` : 'OPEN') : 'LOCKED'; updateGateArrow();
     hud.help.textContent = player.gateOpen ? 'GATE OPEN: follow ◆ to the next island' : `shoot crystals, recover gate notes: ${player.chorus}/5 to unlock`;
     hud.beat.textContent = syncHitTimer > 0 ? 'SYNC HIT +65%' : (isSyncBeat(now) ? 'OPEN +65%' : 'wait');
