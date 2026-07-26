@@ -590,7 +590,7 @@ function updateChunks() {
   }
 }
 
-const player = { pos: new THREE.Vector3(0, terrainHeight(0,0) + 3.2, 0), vel: new THREE.Vector3(), yaw: 0, pitch: isMobile ? 0.52 : 0.36, health: 100, score: 0, notes: 0, frequency: 1, chorus: 0, chorusTimer: 0, gateOpen: false, gates: 0, combo: 1, bestCombo: 1, contactCooldown: 0 };
+const player = { pos: new THREE.Vector3(0, terrainHeight(0,0) + 3.2, 0), vel: new THREE.Vector3(), yaw: 0, pitch: isMobile ? 0.52 : 0.36, health: 100, score: 0, notes: 0, frequency: 1, chorus: 0, chorusTimer: 0, gateOpen: false, gates: 0, combo: 1, bestCombo: 1, contactCooldown: 0, keyPulse: 0 };
 const keys = new Set();
 document.addEventListener('keydown', e => keys.add(e.code));
 document.addEventListener('keyup', e => keys.delete(e.code));
@@ -791,7 +791,7 @@ function collectShatteredNote(n) {
   tmpDropPos.copy(n.object.position);
   releaseShatteredNote(n);
   player.notes += 1; player.frequency = 1 + Math.floor(player.notes / 5);
-  player.chorus = Math.min(5, player.chorus + 1);
+  player.chorus = Math.min(5, player.chorus + 1); player.keyPulse = .8;
   player.score += 35; bestScore = Math.max(bestScore, player.score);
   const hue = player.frequency % 2 ? 0x67e8f9 : 0xf0abfc;
   bulletMat.color.setHex(hue); weaponBarrelMat.color.setHex(hue); spawnPulse(tmpDropPos, 0xfbbf24, 42); beep('kill');
@@ -971,12 +971,12 @@ const gateCore = new THREE.Mesh(shardBeaconGeom, gateMaterial); gateCore.name = 
 const gateRing = new THREE.Mesh(shardBeaconRingGeom, gateRingMaterial); gateRing.name = 'resonance-gate-ring'; gateRing.userData.sharedGeometry = true; gateRing.rotation.x = Math.PI * 0.5;
 resonanceGate.add(gateCore, gateRing); scene.add(resonanceGate);
 function updateResonanceGate(now) {
-  const gate = getGateTarget(tmpGateTarget), open = player.gateOpen, fill = player.chorus / 5;
-  resonanceGate.position.copy(gate); resonanceGate.scale.setScalar((open ? 1.65 : 1.10 + fill * 0.46) + Math.sin(now * 0.004) * 0.12);
-  gateCore.scale.setScalar(1 + fill * 0.26); gateRing.scale.setScalar(1 + fill * 0.62);
+  const gate = getGateTarget(tmpGateTarget), open = player.gateOpen, fill = player.chorus / 5, pulse = player.keyPulse;
+  resonanceGate.position.copy(gate); resonanceGate.scale.setScalar((open ? 1.65 : 1.10 + fill * 0.46 + pulse * .18) + Math.sin(now * 0.004) * 0.12);
+  gateCore.scale.setScalar(1 + fill * 0.26 + pulse * .14); gateRing.scale.setScalar(1 + fill * 0.62 + pulse * .28);
   gateCore.rotation.y += 0.012 + fill * 0.010; gateRing.rotation.z += open ? 0.045 : 0.018 + fill * 0.018;
   gateMaterial.color.setHex(open ? 0x34d399 : 0xfbbf24); gateRingMaterial.color.setHex(open ? 0x67e8f9 : 0xfbbf24);
-  gateMaterial.opacity = open ? 1.0 : 0.78 + fill * 0.16; gateRingMaterial.opacity = open ? 0.82 : 0.48 + fill * 0.22;
+  gateMaterial.opacity = open ? 1.0 : 0.78 + fill * 0.16 + pulse * .06; gateRingMaterial.opacity = open ? 0.82 : 0.48 + fill * 0.22 + pulse * .16;
 }
 let markerLast = 0;
 function updateEnemyMarkers(now) {
@@ -1247,7 +1247,7 @@ function applyRenderScale(nextScale) {
 function frame(now) {
   const dt = Math.min(0.033, (now-last)/1000); last = now;
   if (dead) { deathTimer -= dt; updatePulses(dt); if (deathTimer <= 0) respawn(); }
-  else { if (isMobile && touch.fire) fire(); updateTouchLook(dt); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateShatteredNotes(dt, now); updateBridgeEchoes(dt, now); updateGlassChoir(dt, now); updateEchoScars(dt, now); updateVowStones(dt, now); updateMemorySubtitle(dt); updateDamageOverlay(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
+  else { player.keyPulse = Math.max(0, player.keyPulse - dt); if (isMobile && touch.fire) fire(); updateTouchLook(dt); updatePlayer(dt); updateChunks(); spawnEnemies(); updateEnemies(dt); updateBullets(dt); updatePulses(dt); updateShatteredNotes(dt, now); updateBridgeEchoes(dt, now); updateGlassChoir(dt, now); updateEchoScars(dt, now); updateVowStones(dt, now); updateMemorySubtitle(dt); updateDamageOverlay(dt); updateWeapon(dt); if (player.health <= 0) showDeath(); }
   fpsFrames++; if (now - fpsLast > 500) { fpsValue = Math.round(fpsFrames * 1000 / (now - fpsLast)); fpsFrames = 0; fpsLast = now; }
   if (isMobile && now - perfAdjustLast > 3000 && fpsValue > 0) {
     perfAdjustLast = now;
