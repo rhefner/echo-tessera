@@ -63,7 +63,7 @@
     <div class="row"><span>health</span><span id="health">100</span></div>
     <div class="row"><span>score</span><span id="score">0</span></div>
     <div class="row"><span>combo</span><span id="combo">x1 / best x1</span></div>
-    <div class="row"><span>notes to gate</span><span id="notes">0/5</span></div>
+    <div class="row"><span>gate notes</span><span id="notes">0/5</span></div>
     <div class="row"><span>route</span><span id="route">island 1</span></div>
     <div class="row"><span>next gate</span><span id="choir">LOCKED</span></div>
     <div class="row"><span>sync beat</span><span id="beat">listen</span></div>
@@ -84,7 +84,7 @@
     <div id="bestScore" class="scoreLine">best 0</div>
     <button id="restartBtn">TAP TO RESTART</button>
   </div>
-  <div id="help">loop: cross bridge → detune prisms → collect 5 notes → cross OPEN gate</div>
+  <div id="help">shoot crystals → recover 5 gate notes → unlock next island</div>
   <canvas id="radar" width="92" height="92" aria-hidden="true"></canvas>
   <div id="touchControls" aria-hidden="true">
     <div id="moveStick" class="stick"><div id="moveNub" class="nub"></div></div>
@@ -178,11 +178,11 @@ function respawn() {
   spawnPulse(player.pos, 0x67e8f9, 70);
 }
 const memoryLines = [
-  'VOSS: The first note is not sound. It is a place remembering its edge.',
+  'VOSS: Shoot crystals to recover stolen gate-notes. Five notes rebuild the key.',
   'KAI: A city flickered there — stained windows falling upward.',
-  'HIVE: Individuality creates noise. Noise creates stars.',
-  'VOSS: Collect five notes and the drone retunes. Do not let the chorus name you.',
-  'KAI: Every prism was carrying a person-shaped silence.'
+  'HIVE: We locked every island behind the song we stole from it.',
+  'VOSS: Five notes open the next island. The gate is escape, not decoration.',
+  'KAI: Every crystal was carrying a person-shaped silence.'
 ];
 let memoryTimer = 0, memoryIndex = 0, syncHitTimer = 0, syncBeatShown = false;
 function showMemorySubtitle(text) {
@@ -804,7 +804,7 @@ function activateGlassChoir(center) {
   player.score += 75; bestScore = Math.max(bestScore, player.score);
   weaponCoreMat.color.setHex(0x34d399); bulletMat.color.setHex(0x34d399); weaponBarrelMat.color.setHex(0x34d399);
   spawnPulse(center, 0x34d399, isMobile ? 44 : 62);
-  showMemorySubtitle('GATE OPEN: cross the cyan bridge while overdrive is singing.');
+  showMemorySubtitle('GATE OPEN: follow ◆ to escape this island.');
 }
 function completeGateCrossing(target) {
   const rushBonus = Math.round(player.chorusTimer * 20);
@@ -1256,7 +1256,7 @@ function frame(now) {
     hudLast = now;
     hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${player.bestCombo}`; hud.notes.textContent = `${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}`;
     hud.choir.textContent = player.gateOpen ? (player.chorusTimer > 0 ? `OPEN +${player.chorusTimer.toFixed(1)}s` : 'OPEN') : 'LOCKED'; updateGateArrow();
-    hud.help.textContent = player.gateOpen ? 'GATE OPEN: follow ◆ across the cyan bridge' : `detune prisms and collect notes: ${player.chorus}/5 to open gate`;
+    hud.help.textContent = player.gateOpen ? 'GATE OPEN: follow ◆ to the next island' : `shoot crystals, recover gate notes: ${player.chorus}/5 to unlock`;
     hud.beat.textContent = syncHitTimer > 0 ? 'SYNC HIT +65%' : (isSyncBeat(now) ? 'OPEN +65%' : 'wait');
     const activePulseCount = tesseraPulsePool.reduce((n, p) => n + (p.life > 0 ? 1 : 0), 0);
     hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
