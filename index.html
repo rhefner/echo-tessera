@@ -589,7 +589,7 @@ function updateChunks() {
   }
 }
 
-const player = { pos: new THREE.Vector3(0, terrainHeight(0,0) + 3.2, 0), vel: new THREE.Vector3(), yaw: 0, pitch: isMobile ? 0.52 : 0.36, health: 100, score: 0, notes: 0, frequency: 1, chorus: 0, chorusTimer: 0, gates: 0, combo: 1, bestCombo: 1, contactCooldown: 0 };
+const player = { pos: new THREE.Vector3(0, terrainHeight(0,0) + 3.2, 0), vel: new THREE.Vector3(), yaw: 0, pitch: isMobile ? 0.52 : 0.36, health: 100, score: 0, notes: 0, frequency: 1, chorus: 0, chorusTimer: 0, gateOpen: false, gates: 0, combo: 1, bestCombo: 1, contactCooldown: 0 };
 const keys = new Set();
 document.addEventListener('keydown', e => keys.add(e.code));
 document.addEventListener('keyup', e => keys.delete(e.code));
@@ -799,6 +799,7 @@ function collectShatteredNote(n) {
 }
 function activateGlassChoir(center) {
   player.chorus = 0;
+  player.gateOpen = true;
   player.chorusTimer = Math.max(player.chorusTimer, 8.0);
   player.score += 75; bestScore = Math.max(bestScore, player.score);
   weaponCoreMat.color.setHex(0x34d399); bulletMat.color.setHex(0x34d399); weaponBarrelMat.color.setHex(0x34d399);
@@ -809,7 +810,7 @@ function completeGateCrossing(target) {
   const rushBonus = Math.round(player.chorusTimer * 20);
   player.gates += 1;
   player.combo = Math.min(9, player.combo + 1); player.bestCombo = Math.max(player.bestCombo, player.combo);
-  player.chorus = 0; player.chorusTimer = 0;
+  player.chorus = 0; player.chorusTimer = 0; player.gateOpen = false;
   player.score += 220 + player.gates * 40 + rushBonus + player.combo * 15; bestScore = Math.max(bestScore, player.score);
   player.frequency = Math.max(player.frequency, 1 + player.gates);
   spawnPulse(target, 0x34d399, isMobile ? 58 : 82);
@@ -868,11 +869,11 @@ function updateBridgeEchoes(dt, now) {
   }
 }
 function updateGlassChoir(dt, now) {
-  if (player.chorusTimer <= 0) return;
+  if (!player.gateOpen) return;
   const gate = getGateTarget(tmpGateTarget);
   const dx = gate.x - player.pos.x, dz = gate.z - player.pos.z;
   if (dx * dx + dz * dz < 7.5 * 7.5) { completeGateCrossing(gate); return; }
-  player.chorusTimer = Math.max(0, player.chorusTimer - dt);
+  if (player.chorusTimer > 0) player.chorusTimer = Math.max(0, player.chorusTimer - dt);
   const activeBeat = 0.72 + Math.sin(now * 0.010) * 0.18;
   weaponCoreMat.color.setRGB(0.18 + activeBeat * 0.12, 0.78, 0.56 + activeBeat * 0.20);
   if (player.chorusTimer <= 0) {
@@ -968,7 +969,7 @@ const gateCore = new THREE.Mesh(shardBeaconGeom, gateMaterial); gateCore.name = 
 const gateRing = new THREE.Mesh(shardBeaconRingGeom, gateRingMaterial); gateRing.name = 'resonance-gate-ring'; gateRing.userData.sharedGeometry = true; gateRing.rotation.x = Math.PI * 0.5;
 resonanceGate.add(gateCore, gateRing); scene.add(resonanceGate);
 function updateResonanceGate(now) {
-  const gate = getGateTarget(tmpGateTarget), open = player.chorusTimer > 0, fill = player.chorus / 5;
+  const gate = getGateTarget(tmpGateTarget), open = player.gateOpen, fill = player.chorus / 5;
   resonanceGate.position.copy(gate); resonanceGate.scale.setScalar((open ? 1.65 : 1.10 + fill * 0.46) + Math.sin(now * 0.004) * 0.12);
   gateCore.scale.setScalar(1 + fill * 0.26); gateRing.scale.setScalar(1 + fill * 0.62);
   gateCore.rotation.y += 0.012 + fill * 0.010; gateRing.rotation.z += open ? 0.045 : 0.018 + fill * 0.018;
@@ -1181,11 +1182,11 @@ function updateWorldVfx(now) {
 }
 
 function getGateTarget(out) {
-  const x = 0, z = -CHUNK * (player.gates + (player.chorusTimer > 0 ? 1.0 : 0.72));
+  const x = 0, z = -CHUNK * (player.gates + (player.gateOpen ? 1.0 : 0.72));
   return out.set(x, terrainHeight(x, z) + 4.8, z);
 }
 function updateGateArrow() {
-  const gate = getGateTarget(tmpMarkerVec), meters = Math.max(0, Math.round(player.pos.distanceTo(gate) - 7)), open = player.chorusTimer > 0, fill = player.chorus / 5;
+  const gate = getGateTarget(tmpMarkerVec), meters = Math.max(0, Math.round(player.pos.distanceTo(gate) - 7)), open = player.gateOpen, fill = player.chorus / 5;
   const v = tmpGateTarget.copy(gate).project(camera);
   const behind = v.z < -1 || v.z > 1;
   const sx = THREE.MathUtils.clamp((v.x * 0.5 + 0.5) * innerWidth, 54, innerWidth - 54);
@@ -1217,7 +1218,7 @@ function updateRadar(now) {
   }
   const gate = getGateTarget(tmpGateTarget), gdx = gate.x - player.pos.x, gdz = gate.z - player.pos.z;
   const grx = THREE.MathUtils.clamp(gdx / 90, -1, 1) * 38, grz = THREE.MathUtils.clamp(gdz / 90, -1, 1) * 38;
-  ctx.strokeStyle = player.chorusTimer > 0 ? '#34d399' : '#fbbf24'; ctx.beginPath(); ctx.moveTo(cx+grx, cy+grz-5); ctx.lineTo(cx+grx+5, cy+grz); ctx.lineTo(cx+grx, cy+grz+5); ctx.lineTo(cx+grx-5, cy+grz); ctx.closePath(); ctx.stroke();
+  ctx.strokeStyle = player.gateOpen ? '#34d399' : '#fbbf24'; ctx.beginPath(); ctx.moveTo(cx+grx, cy+grz-5); ctx.lineTo(cx+grx+5, cy+grz); ctx.lineTo(cx+grx, cy+grz+5); ctx.lineTo(cx+grx-5, cy+grz); ctx.closePath(); ctx.stroke();
   for (const s of echoScars) {
     const dx = s.pos.x - player.pos.x, dz = s.pos.z - player.pos.z;
     const rx = THREE.MathUtils.clamp(dx / 90, -1, 1) * 38, rz = THREE.MathUtils.clamp(dz / 90, -1, 1) * 38;
@@ -1252,8 +1253,8 @@ function frame(now) {
   if (now - hudLast > 100) {
     hudLast = now;
     hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${player.bestCombo}`; hud.notes.textContent = `${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}`;
-    hud.choir.textContent = player.chorusTimer > 0 ? `OPEN ${player.chorusTimer.toFixed(1)}s` : 'LOCKED'; updateGateArrow();
-    hud.help.textContent = player.chorusTimer > 0 ? 'GATE OPEN: cross the cyan bridge to the next island' : `detune prisms and collect notes: ${player.chorus}/5 to open gate`;
+    hud.choir.textContent = player.gateOpen ? (player.chorusTimer > 0 ? `OPEN +${player.chorusTimer.toFixed(1)}s` : 'OPEN') : 'LOCKED'; updateGateArrow();
+    hud.help.textContent = player.gateOpen ? 'GATE OPEN: follow ◆ across the cyan bridge' : `detune prisms and collect notes: ${player.chorus}/5 to open gate`;
     hud.beat.textContent = syncHitTimer > 0 ? 'SYNC HIT +65%' : (isSyncBeat(now) ? 'OPEN +65%' : 'wait');
     const activePulseCount = tesseraPulsePool.reduce((n, p) => n + (p.life > 0 ? 1 : 0), 0);
     hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
