@@ -71,7 +71,7 @@ assert('detune burst VFX are pooled and bounded', /const TESSERA_PULSE_POOL = is
 assert('detune burst update avoids geometry disposal churn', /function updatePulses\(dt\) \{[\s\S]*p\.points\.geometry\.attributes\.opacity\.needsUpdate = true;[\s\S]*p\.points\.visible = false/.test(html) && !/function updatePulses[\s\S]*geometry\.dispose\(\)/.test(html));
 assert('spawnPulse reuses arrays without vector allocation', /const ax = hash32\(i,1\)-\.5/.test(functionChunk('spawnPulse')) && !/new THREE\.Vector3/.test(functionChunk('spawnPulse')) && !/makePoints/.test(functionChunk('spawnPulse')));
 
-assert('note and gate purpose is explicit in player-facing text', /shoot crystals → recover 5 gate notes → unlock next island/.test(html) && /stolen gate-notes/.test(html) && /Five notes rebuild the key/.test(html) && /gate is escape/.test(html) && /shoot crystals, recover gate notes/.test(html));
+assert('note and gate purpose is explicit in player-facing text', /shoot crystals → recover 5 gate notes → unlock next island/.test(html) && /stolen gate-notes/.test(html) && /Five notes rebuild the key/.test(html) && /gate is escape/.test(html) && /shoot crystals, recover gate notes/.test(html) && /MISSION: Shoot crystals to recover 5 stolen gate-notes/.test(html));
 
 assert('gate progression escalates prism hp and speed without new geometry', /const gateBoost = Math\.min\(player\.gates, 4\);/.test(html) && /const hp = opts\.hp \|\| 100 \+ gateBoost \* 18;/.test(html) && /speed: opts\.speed \|\| \(4\.4 \+ Math\.random\(\)\*1\.8 \+ gateBoost \* 0\.55\)/.test(html) && !/new THREE\./.test(functionChunk('spawnEnemies')));
 

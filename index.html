@@ -69,7 +69,7 @@
     <div class="row"><span>sync beat</span><span id="beat">listen</span></div>
     <div class="row"><span>best</span><span id="best">0</span></div>
     <div class="row"><span>chunks / splats</span><span id="chunks">0 / 0</span></div>
-    <div class="row"><span>enemies</span><span id="enemies">0</span></div>
+    <div class="row"><span>crystals</span><span id="enemies">0</span></div>
     <div class="row"><span>fps / scale</span><span id="perf">-- / --</span></div>
     <div class="row"><span>draws / pools</span><span id="perfDetail">-- / --</span></div>
     <div class="row"><span>webgl</span><span id="webgl">boot</span></div>
@@ -1275,7 +1275,7 @@ function resizeGame() {
 }
 addEventListener('resize', resizeGame); addEventListener('orientationchange', resizeGame); addEventListener('pageshow', resizeGame); if (visualViewport) visualViewport.addEventListener('resize', resizeGame);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); resizeGame(); } });
-resizeGame(); updateChunks(); spawnEnemies(); spawnTutorialEnemy();
+resizeGame(); updateChunks(); spawnEnemies(); spawnTutorialEnemy(); showMemorySubtitle('MISSION: Shoot crystals to recover 5 stolen gate-notes and unlock the next island.');
 try {
   renderer.compile(scene, camera);
   hud.webgl.textContent = `${hud.webgl.textContent} ok`;
