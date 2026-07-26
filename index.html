@@ -133,7 +133,7 @@ hud.webgl.textContent = gl && !gl.isContextLost() ? `${gl.getParameter(gl.VERSIO
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); hud.webgl.textContent = 'LOST'; });
 renderer.domElement.addEventListener('webglcontextrestored', () => { hud.webgl.textContent = 'RESTORED'; resizeGame(); });
 
-let bestScore = Number(localStorage.getItem('gss_best') || 0);
+let bestScore = Number(localStorage.getItem('gss_best') || 0), bestCombo = Number(localStorage.getItem('gss_best_combo') || 1);
 let dead = false, deathTimer = 0;
 let damageFlashTimer = 0;
 let audioCtx = null;
@@ -180,7 +180,7 @@ function respawn() {
 }
 const memoryLines = [
   'VOSS: Shoot crystals to recover stolen gate-notes. Five notes rebuild the key.',
-  'KAI: A city flickered there — stained windows falling upward.',
+  'KAI: A city flickered — stained windows falling upward.',
   'HIVE: We locked every island behind the song we stole from it.',
   'VOSS: Five notes open the next island. The gate is escape, not decoration.',
   'KAI: Every crystal was carrying a person-shaped silence.'
@@ -590,7 +590,7 @@ function updateChunks() {
   }
 }
 
-const player = { pos: new THREE.Vector3(0, terrainHeight(0,0) + 3.2, 0), vel: new THREE.Vector3(), yaw: 0, pitch: isMobile ? 0.52 : 0.36, health: 100, score: 0, notes: 0, frequency: 1, chorus: 0, chorusTimer: 0, gateOpen: false, gates: 0, combo: 1, bestCombo: 1, contactCooldown: 0, keyPulse: 0 };
+const player = { pos: new THREE.Vector3(0, terrainHeight(0,0) + 3.2, 0), vel: new THREE.Vector3(), yaw: 0, pitch: isMobile ? 0.52 : 0.36, health: 100, score: 0, notes: 0, frequency: 1, chorus: 0, chorusTimer: 0, gateOpen: false, gates: 0, combo: 1, bestCombo, contactCooldown: 0, keyPulse: 0 };
 const keys = new Set();
 document.addEventListener('keydown', e => keys.add(e.code));
 document.addEventListener('keyup', e => keys.delete(e.code));
@@ -817,7 +817,7 @@ function completeGateCrossing(target) {
   player.frequency = Math.max(player.frequency, 1 + player.gates);
   spawnPulse(target, 0x34d399, isMobile ? 58 : 82);
   clearSpawnCampers();
-  showMemorySubtitle(`GATE CHAIN x${player.combo}: +${rushBonus} rush, +22 health. Island ${player.gates + 1} tuned.`);
+  showMemorySubtitle(`GATE CHAIN x${player.combo}: +${rushBonus} rush, +22 health. Island ${player.gates + 1}.`);
 }
 const bridgeEchoPool = [];
 let bridgeEchoCursor = 0, bridgeEchoTimer = 0, bridgeEchoIntroShown = false;
@@ -1257,7 +1257,8 @@ function frame(now) {
   updateWorldVfx(now); updateResonanceGate(now); updateSyncBeat(dt, now); updateEnemyMarkers(now); updateRadar(now);
   if (now - hudLast > 100) {
     hudLast = now;
-    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${player.bestCombo}`; hud.goal.textContent = player.gateOpen ? 'follow ◆' : (player.chorus >= 4 ? 'grab key note' : 'shoot crystals'); hud.notes.textContent = `${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}`;
+    if (player.bestCombo > bestCombo) { bestCombo = player.bestCombo; localStorage.setItem('gss_best_combo', bestCombo); }
+    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${bestCombo}`; hud.goal.textContent = player.gateOpen ? 'follow ◆' : (player.chorus >= 4 ? 'grab key note' : 'shoot crystals'); hud.notes.textContent = `${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}`;
     hud.choir.textContent = player.gateOpen ? (player.chorusTimer > 0 ? `OPEN +${player.chorusTimer.toFixed(1)}s` : 'OPEN') : 'LOCKED'; updateGateArrow();
     hud.help.textContent = player.gateOpen ? 'GATE OPEN: follow ◆ to the next island' : `shoot crystals, recover gate notes: ${player.chorus}/5 to unlock`;
     hud.beat.textContent = syncHitTimer > 0 ? 'SYNC HIT +65%' : (isSyncBeat(now) ? 'OPEN +65%' : 'wait');
