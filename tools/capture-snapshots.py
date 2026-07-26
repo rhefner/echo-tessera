@@ -21,8 +21,8 @@ DEFAULT_URL = "http://192.168.0.158:8787/"
 
 
 def main() -> int:
-    url = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_URL
     stamp = time.strftime("%Y%m%d-%H%M%S")
+    url = sys.argv[1] if len(sys.argv) > 1 else f"{DEFAULT_URL}?cron_cache_bust={stamp}"
     OUT.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env["LD_LIBRARY_PATH"] = f"{LIBS}:{env.get('LD_LIBRARY_PATH','')}"
