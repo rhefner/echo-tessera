@@ -1255,7 +1255,7 @@ function frame(now) {
   if (now - hudLast > 100) {
     hudLast = now;
     if (player.bestCombo > bestCombo) { bestCombo = player.bestCombo; localStorage.setItem('gss_best_combo', bestCombo); }
-    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${bestCombo}`; hud.goal.textContent = player.gateOpen ? '4 follow ◆ gate' : (notePickups.length ? '2 grab gold note' : (player.chorus >= 4 ? '3 fill final note' : '1 shoot crystal')); hud.notes.textContent = `${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}`;
+    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${bestCombo}`; hud.goal.textContent = player.gateOpen ? '4 follow ◆ gate' : (notePickups.length ? '2 grab gold note' : (player.chorus >= 4 ? '3 fill final note' : '1 shoot crystal')); hud.notes.textContent = `${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}${player.gates ? `: ${player.gates > 1 ? 'faster crystals' : 'stronger crystals'}` : ''}`;
     hud.choir.textContent = player.gateOpen ? (player.chorusTimer > 0 ? `OPEN +${player.chorusTimer.toFixed(1)}s` : 'OPEN') : 'LOCKED'; updateGateArrow();
     hud.help.textContent = player.gateOpen ? 'GATE OPEN: follow ◆ to the next island' : `shoot crystals, recover gate notes: ${player.chorus}/5 to unlock`;
     hud.beat.textContent = syncHitTimer > 0 ? 'SYNC HIT +65%' : (isSyncBeat(now) ? 'OPEN +65%' : 'wait');
