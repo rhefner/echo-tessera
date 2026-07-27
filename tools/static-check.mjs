@@ -87,6 +87,7 @@ const checks = [
   ['low-health crystals get cracked marker', /enemyMarker\.cracked::after/.test(html) && /content:"CRACKED"/.test(html) && /classList\.toggle\('cracked', e\.hp \/ e\.maxHp < \.36\)/.test(html)]
   ,['first minute goal ladder is explicit', /'1 shoot crystal'/.test(html) && /'2 grab gold note'/.test(html) && /'3 fill final note'/.test(html) && /'4 follow ◆ gate'/.test(html) && /notePickups\.length \? '2 grab gold note'/.test(html)]
   ,['sync beat explains bonus-note reward', /gold crosshair = bonus note/.test(html) && /isSyncBeat\(now\) \? 'gold crosshair = bonus note'/.test(html)]
+  ,['open gate help advertises rush replay bonus', /GATE OPEN: rush bonus ticking/.test(html) && /rushBonus = Math\.round\(player\.chorusTimer \* 20\)/.test(html)]
 ];
 const failed = checks.filter(([, ok]) => !ok);
 for (const [name, ok] of checks) console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`);
