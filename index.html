@@ -853,7 +853,7 @@ function spawnBridgeEcho(now) {
   g.object.scale.setScalar(0.42 + Math.min(player.frequency, 4) * 0.035);
   if (!bridgeEchoIntroShown) {
     bridgeEchoIntroShown = true;
-    showMemorySubtitle('VOSS: The bridge writes back. Every step becomes a note the Hive cannot flatten.');
+    showMemorySubtitle('VOSS: The bridge writes back. Every step becomes a note.');
   }
 }
 function updateBridgeEchoes(dt, now) {
@@ -1259,7 +1259,7 @@ function frame(now) {
     if (player.bestCombo > bestCombo) { bestCombo = player.bestCombo; localStorage.setItem('gss_best_combo', bestCombo); }
     hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${bestCombo}`; hud.goal.textContent = player.gateOpen ? '4 follow ◆ gate' : (notePickups.length ? '2 grab gold note' : (player.chorus >= 4 ? '3 fill final note' : '1 shoot crystal')); hud.notes.textContent = `${player.keyPulse > 0 ? 'KEY ' : ''}${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}${player.gates ? `: ${player.gates > 1 ? 'faster crystals' : 'stronger crystals'}` : ''}`;
     hud.choir.textContent = player.gateOpen ? (player.chorusTimer > 0 ? `OPEN +${player.chorusTimer.toFixed(1)}s` : 'OPEN') : 'LOCKED'; updateGateArrow();
-    hud.help.textContent = player.gateOpen ? 'GATE OPEN: follow ◆ to the next island' : `shoot crystals, recover gate notes: ${player.chorus}/5 to unlock`;
+    hud.help.textContent = player.gateOpen ? 'GATE OPEN: follow ◆ to the next island' : (isSyncBeat(now) ? 'gold crosshair = bonus note' : `shoot crystals, recover gate notes: ${player.chorus}/5 to unlock`);
     hud.beat.textContent = syncHitTimer > 0 ? 'SYNC HIT +65%' : (isSyncBeat(now) ? 'OPEN +65%' : 'wait');
     const activePulseCount = tesseraPulsePool.reduce((n, p) => n + (p.life > 0 ? 1 : 0), 0);
     hud.best.textContent = bestScore; hud.chunks.textContent = `${chunks.size} / ${totalSplats}`; hud.enemies.textContent = enemies.length; hud.perf.textContent = `${fpsValue} / ${renderScale.toFixed(2)}x`;
