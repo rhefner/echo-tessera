@@ -1188,16 +1188,16 @@ function getGateTarget(out) {
   return out.set(x, terrainHeight(x, z) + 4.8, z);
 }
 function updateGateArrow() {
-  const gate = getGateTarget(tmpMarkerVec), meters = Math.max(0, Math.round(player.pos.distanceTo(gate) - 7)), open = player.gateOpen, fill = player.chorus / 5;
+  const gate = getGateTarget(tmpMarkerVec), meters = Math.max(0, Math.round(player.pos.distanceTo(gate) - 7)), open = player.gateOpen, fill = player.chorus / 5, pulse = player.keyPulse;
   const v = tmpGateTarget.copy(gate).project(camera);
   const behind = v.z < -1 || v.z > 1;
   const sx = THREE.MathUtils.clamp((v.x * 0.5 + 0.5) * innerWidth, 54, innerWidth - 54);
   const sy = THREE.MathUtils.clamp((-v.y * 0.5 + 0.5) * innerHeight, 54, innerHeight - 72);
   hud.gateArrow.style.left = `${behind ? innerWidth * 0.5 : sx}px`;
   hud.gateArrow.style.top = `${behind ? innerHeight * 0.18 : sy}px`;
-  hud.gateArrow.style.transform = `translate(-50%,-50%) scale(${open ? 1.28 : 1 + fill * 0.18})`;
+  hud.gateArrow.style.transform = `translate(-50%,-50%) scale(${open ? 1.28 : 1 + fill * 0.18 + pulse * .16})`;
   hud.gateArrow.style.borderColor = open ? '#34d399aa' : '#fbbf2477';
-  hud.gateArrowText.textContent = open ? `OPEN GATE: CROSS ${meters}m` : `LOCKED GATE ${player.chorus}/5 · ${meters}m`;
+  hud.gateArrowText.textContent = open ? `OPEN GATE: CROSS ${meters}m` : `${pulse > 0 ? 'KEY NOTE' : 'LOCKED GATE'} ${player.chorus}/5 · ${meters}m`;
 }
 
 let radarLast = 0;
@@ -1255,7 +1255,7 @@ function frame(now) {
   if (now - hudLast > 100) {
     hudLast = now;
     if (player.bestCombo > bestCombo) { bestCombo = player.bestCombo; localStorage.setItem('gss_best_combo', bestCombo); }
-    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${bestCombo}`; hud.goal.textContent = player.gateOpen ? '4 follow ◆ gate' : (notePickups.length ? '2 grab gold note' : (player.chorus >= 4 ? '3 fill final note' : '1 shoot crystal')); hud.notes.textContent = `${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}${player.gates ? `: ${player.gates > 1 ? 'faster crystals' : 'stronger crystals'}` : ''}`;
+    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${bestCombo}`; hud.goal.textContent = player.gateOpen ? '4 follow ◆ gate' : (notePickups.length ? '2 grab gold note' : (player.chorus >= 4 ? '3 fill final note' : '1 shoot crystal')); hud.notes.textContent = `${player.keyPulse > 0 ? 'KEY ' : ''}${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}${player.gates ? `: ${player.gates > 1 ? 'faster crystals' : 'stronger crystals'}` : ''}`;
     hud.choir.textContent = player.gateOpen ? (player.chorusTimer > 0 ? `OPEN +${player.chorusTimer.toFixed(1)}s` : 'OPEN') : 'LOCKED'; updateGateArrow();
     hud.help.textContent = player.gateOpen ? 'GATE OPEN: follow ◆ to the next island' : `shoot crystals, recover gate notes: ${player.chorus}/5 to unlock`;
     hud.beat.textContent = syncHitTimer > 0 ? 'SYNC HIT +65%' : (isSyncBeat(now) ? 'OPEN +65%' : 'wait');
