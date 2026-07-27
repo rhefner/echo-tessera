@@ -84,6 +84,7 @@ assert('touch look wheel repeats while held', /const LOOK_DEAD_ZONE = isMobile \
 assert('sync beat kill drops a bonus note toward gate', /best\.syncDrop = true/.test(html) && /e\.syncDrop \? 35 : 0/.test(html) && /if \(e\.syncDrop\) \{ tmpDropPos\.copy\(dropPos\); tmpDropPos\.x \+= 1\.8; spawnShatteredNote\(tmpDropPos\); \}/.test(html) && !/new THREE\./.test(functionChunk('detonateEnemy')));
 
 assert('crystals visibly punch-scale on every hit without allocations', /best\.hitFlash = 0\.18/.test(html) && /hitFlash: 0/.test(html) && /e\.hitFlash = Math\.max\(0, e\.hitFlash - dt\);/.test(html) && /e\.core\.scale\.setScalar\(\(1\.0 \+ Math\.sin\(beat \* 1\.7\) \* 0\.16\) \* hit\)/.test(html) && !/new THREE\./.test(functionChunk('updateEnemies')));
+assert('low-health crystals clearly read as cracked via DOM marker', /enemyMarker\.cracked::after/.test(html) && /content:"CRACKED"/.test(html) && /classList\.toggle\('cracked', e\.hp \/ e\.maxHp < \.36\)/.test(html) && !/new THREE\./.test(functionChunk('updateEnemyMarkers')));
 
 // Formula sanity checks mirrored from the game for initial visibility expectations.
 function terrainHeight(x, z) { return -4 + Math.sin(x * 0.055) * 4 + Math.cos(z * 0.062) * 3 + Math.sin((x + z) * 0.031) * 2; }

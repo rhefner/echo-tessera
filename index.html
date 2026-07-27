@@ -32,6 +32,7 @@
     @media (pointer: coarse) { #radar { width: 76px !important; height: 76px !important; opacity: .72; } }
     .enemyMarker { position: fixed; width: 52px; height: 10px; transform: translate(-50%, -50%); pointer-events: none; z-index: 7; }
     .enemyMarker::before { content: ""; position: absolute; left: 21px; top: -9px; width: 10px; height: 10px; border-radius: 50%; background: #fb7185; box-shadow: 0 0 14px #f43f5e; }
+    .enemyMarker.cracked::after { content:"CRACKED"; position:absolute; left:-7px; top:-25px; color:#fef08a; font-size:9px; font-weight:900; text-shadow:0 0 8px #f59e0b; }
     .enemyBar { position: absolute; left: 0; top: 4px; width: 52px; height: 5px; border: 1px solid #fecdd3; background: #450a0a; }
     .enemyFill { height: 100%; width: 100%; background: linear-gradient(90deg, #fb7185, #f0abfc); }
     #touchControls { position: fixed; inset: 0; pointer-events: none; display: none; }
@@ -990,6 +991,7 @@ function updateEnemyMarkers(now) {
     if (visible) {
       e.marker.style.left = `${(v.x * 0.5 + 0.5) * innerWidth}px`;
       e.marker.style.top = `${(-v.y * 0.5 + 0.5) * innerHeight}px`;
+      e.marker.classList.toggle('cracked', e.hp / e.maxHp < .36);
       e.healthFill.style.width = `${Math.max(0, e.hp / e.maxHp * 100)}%`;
     }
   }

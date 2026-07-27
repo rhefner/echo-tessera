@@ -83,7 +83,8 @@ const checks = [
   ['hot loops reuse vector temps', /tmpWish\.set\(0, 0, 0\)/.test(html) && /tmpNext\.copy\(player\.pos\)\.addScaledVector/.test(html) && /tmpEnemyTo\.copy\(player\.pos\)\.sub\(e\.pos\)/.test(html) && /tmpMarkerVec\.copy\(e\.pos\)/.test(html) && /tmpEnemyCollider\.x = e\.pos\.x/.test(html)],
   ['damage overlay uses frame timer not per-hit timeout', /let damageFlashTimer = 0;/.test(html) && /function flashDamageOverlay/.test(html) && /function updateDamageOverlay\(dt\)/.test(html) && /updateDamageOverlay\(dt\)/.test(html) && !/setTimeout\(\(\)=>hud\.damage/.test(html)],
   ['pooled/shared geometry survives cleanup', /pooledGeometries = \[enemyPrismGeom/.test(html) && /g\.userData\.sharedGeometry = true/.test(html) && /!o\.geometry\.userData\.sharedGeometry/.test(html)],
-  ['enemy hit flash is state-only combat feedback', /best\.hitFlash = 0\.18/.test(html) && /hitFlash: 0/.test(html) && /const hit = e\.hitFlash > 0 \? 1 \+ e\.hitFlash \* 3\.2 : 1;/.test(html) && /e\.body\.scale\.set\(0\.95 \* pulse \* hit/.test(html)]
+  ['enemy hit flash is state-only combat feedback', /best\.hitFlash = 0\.18/.test(html) && /hitFlash: 0/.test(html) && /const hit = e\.hitFlash > 0 \? 1 \+ e\.hitFlash \* 3\.2 : 1;/.test(html) && /e\.body\.scale\.set\(0\.95 \* pulse \* hit/.test(html)],
+  ['low-health crystals get cracked marker', /enemyMarker\.cracked::after/.test(html) && /content:"CRACKED"/.test(html) && /classList\.toggle\('cracked', e\.hp \/ e\.maxHp < \.36\)/.test(html)]
   ,['first minute goal ladder is explicit', /'1 shoot crystal'/.test(html) && /'2 grab gold note'/.test(html) && /'3 fill final note'/.test(html) && /'4 follow ◆ gate'/.test(html) && /notePickups\.length \? '2 grab gold note'/.test(html)]
 ];
 const failed = checks.filter(([, ok]) => !ok);
