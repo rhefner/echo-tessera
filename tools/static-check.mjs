@@ -82,6 +82,7 @@ const checks = [
   ['damage overlay uses frame timer not per-hit timeout', /let damageFlashTimer = 0;/.test(html) && /function flashDamageOverlay/.test(html) && /function updateDamageOverlay\(dt\)/.test(html) && /updateDamageOverlay\(dt\)/.test(html) && !/setTimeout\(\(\)=>hud\.damage/.test(html)],
   ['pooled/shared geometry survives cleanup', /pooledGeometries = \[enemyPrismGeom/.test(html) && /g\.userData\.sharedGeometry = true/.test(html) && /!o\.geometry\.userData\.sharedGeometry/.test(html)],
   ['enemy hit flash is state-only combat feedback', /best\.hitFlash = 0\.18/.test(html) && /hitFlash: 0/.test(html) && /const hit = e\.hitFlash > 0 \? 1 \+ e\.hitFlash \* 3\.2 : 1;/.test(html) && /e\.body\.scale\.set\(0\.95 \* pulse \* hit/.test(html)]
+  ,['first minute goal ladder is explicit', /'1 shoot crystal'/.test(html) && /'2 grab gold note'/.test(html) && /'3 fill final note'/.test(html) && /'4 follow ◆ gate'/.test(html) && /notePickups\.length \? '2 grab gold note'/.test(html)]
 ];
 const failed = checks.filter(([, ok]) => !ok);
 for (const [name, ok] of checks) console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`);

@@ -520,7 +520,7 @@ function generateChunk(cx, cz) {
     size.push((isMobile ? 2.8 : 1.8) + hash32(seed, i, 6) * (isMobile ? 4.2 : 3.0));
     opa.push((isMobile ? 0.62 : 0.46) + hash32(seed, i, 7) * 0.32);
   }
-  // crystalline gaussian spires / cover
+
   for (let s = 0; s < SPIRES; s++) {
     const sx = cx * CHUNK + (hash32(seed, s, 8) - 0.5) * CHUNK;
     const sz = cz * CHUNK + (hash32(seed, s, 9) - 0.5) * CHUNK;
@@ -1095,9 +1095,6 @@ function resolveWorldCollision(pos) {
   return pos;
 }
 function getLookMoveAxes() {
-  // Typical FPS movement: W moves in the same horizontal direction the camera is
-  // looking after mouse/touch yaw changes. Three's positive-Y camera yaw means
-  // the horizontal forward vector is -sin(yaw), -cos(yaw), not +sin(yaw), -cos(yaw).
   tmpFwd.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)).normalize();
   tmpRight.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw)).normalize();
   return { fwd: tmpFwd, right: tmpRight };
@@ -1258,7 +1255,7 @@ function frame(now) {
   if (now - hudLast > 100) {
     hudLast = now;
     if (player.bestCombo > bestCombo) { bestCombo = player.bestCombo; localStorage.setItem('gss_best_combo', bestCombo); }
-    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${bestCombo}`; hud.goal.textContent = player.gateOpen ? 'follow ◆' : (player.chorus >= 4 ? 'grab key note' : 'shoot crystals'); hud.notes.textContent = `${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}`;
+    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${bestCombo}`; hud.goal.textContent = player.gateOpen ? '4 follow ◆ gate' : (notePickups.length ? '2 grab gold note' : (player.chorus >= 4 ? '3 fill final note' : '1 shoot crystal')); hud.notes.textContent = `${player.chorus}/5`; hud.route.textContent = `island ${player.gates + 1}`;
     hud.choir.textContent = player.gateOpen ? (player.chorusTimer > 0 ? `OPEN +${player.chorusTimer.toFixed(1)}s` : 'OPEN') : 'LOCKED'; updateGateArrow();
     hud.help.textContent = player.gateOpen ? 'GATE OPEN: follow ◆ to the next island' : `shoot crystals, recover gate notes: ${player.chorus}/5 to unlock`;
     hud.beat.textContent = syncHitTimer > 0 ? 'SYNC HIT +65%' : (isSyncBeat(now) ? 'OPEN +65%' : 'wait');
