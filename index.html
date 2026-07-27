@@ -181,11 +181,11 @@ function respawn() {
   spawnPulse(player.pos, 0x67e8f9, 70);
 }
 const memoryLines = [
-  'VOSS: Shoot crystals to recover stolen gate-notes. Five notes rebuild the key.',
-  'KAI: City windows fell upward.',
-  'HIVE: Each island keeps a stolen song.',
-  'VOSS: Five notes open the next island. The gate is escape, not decoration.',
-  'KAI: Each crystal carried a silence.'
+  'VOSS: Shoot crystals; stolen gate-notes. Five notes rebuild the key.',
+  'KAI: Windows fell upward.',
+  'HIVE: Each island keeps a song.',
+  'VOSS: Five notes open next island; gate is escape.',
+  'KAI: Crystals carried silence.'
 ];
 let memoryTimer = 0, memoryIndex = 0, syncHitTimer = 0, syncBeatShown = false;
 function showMemorySubtitle(text) {
@@ -1258,7 +1258,7 @@ function frame(now) {
   if (now - hudLast > 100) {
     hudLast = now;
     if (player.bestCombo > bestCombo) { bestCombo = player.bestCombo; localStorage.setItem('gss_best_combo', bestCombo); }
-    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = `x${player.combo} / best x${bestCombo}`; hud.goal.textContent = player.gateOpen ? '4 follow ◆ gate' : (notePickups.length ? '2 grab gold note' : (player.chorus >= 4 ? '3 fill final note' : '1 shoot crystal')); hud.notes.textContent = `${player.keyPulse > 0 ? 'KEY ' : ''}${player.chorus}/5 ${'◆'.repeat(player.chorus)}${'◇'.repeat(5-player.chorus)}`; hud.route.textContent = `island ${player.gates + 1}${player.gates ? `: ${player.gates > 1 ? 'faster crystals' : 'stronger crystals'}` : ''}`;
+    hud.health.textContent = Math.round(player.health); hud.score.textContent = player.score; hud.combo.textContent = player.gateOpen ? `x${player.combo} rush +${Math.round(player.chorusTimer*20)}` : `x${player.combo} / best x${bestCombo}`; hud.goal.textContent = player.gateOpen ? '4 follow ◆ gate' : (notePickups.length ? '2 grab gold note' : (player.chorus >= 4 ? '3 fill final note' : '1 shoot crystal')); hud.notes.textContent = `${player.keyPulse > 0 ? 'KEY ' : ''}${player.chorus}/5 ${'◆'.repeat(player.chorus)}${'◇'.repeat(5-player.chorus)}`; hud.route.textContent = `island ${player.gates + 1}${player.gates ? ': ' + (player.gates > 1 ? 'faster crystals' : 'stronger crystals') : ''}`;
     hud.choir.textContent = player.gateOpen ? (player.chorusTimer > 0 ? `OPEN +${player.chorusTimer.toFixed(1)}s` : 'OPEN') : 'LOCKED'; updateGateArrow();
     hud.help.textContent = player.gateOpen ? 'GATE OPEN: rush bonus ticking — follow ◆' : (isSyncBeat(now) ? 'gold crosshair = bonus note' : `shoot crystals, recover gate notes: ${player.chorus}/5 to unlock`);
     hud.beat.textContent = syncHitTimer > 0 ? 'SYNC HIT +65%' : (isSyncBeat(now) ? 'OPEN +65%' : 'wait');
