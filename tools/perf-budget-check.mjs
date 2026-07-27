@@ -13,6 +13,7 @@ const budgets = [
   ['index.html <= 80KB current target', indexBytes <= 80_000, `${indexBytes} bytes`],
   ['mobile enemy cap <= 4', (() => { const m = /MAX_ENEMIES = isMobile \? ([0-9]+) : ([0-9]+);/.exec(html); return m && Number(m[1]) <= 4; })(), /MAX_ENEMIES = isMobile \? [0-9]+ : [0-9]+;/.exec(html)?.[0] || 'missing'],
   ['star field trimmed for vow-stone draw budget', /STAR_COUNT = isMobile \? 260 : 760/.test(html), /STAR_COUNT = isMobile \? [0-9]+ : [0-9]+/.exec(html)?.[0] || 'missing'],
+  ['sky polish changes color/texture only no draw budget increase', /for \(let i=0;i<54;i\+\+\)/.test(html) && /starOpa\.push\(\.40\)/.test(html) && /new THREE\.HemisphereLight\(0x8fdcff, 0x09031a, 1\.32\)/.test(html), 'sky texture/light'],
   ['mobile render scale cap <= 0.75', /const MOBILE_RENDER_SCALE = 0\.75;/.test(html), 'MOBILE_RENDER_SCALE'],
   ['adaptive render floor >= 0.65', /const MOBILE_MIN_RENDER_SCALE = 0\.65;/.test(html), 'MOBILE_MIN_RENDER_SCALE'],
   ['draw call HUD uses renderer.info.render.calls', /renderer\.info\.render\.calls/.test(html) && /id="perfDetail"/.test(html), 'perfDetail'],

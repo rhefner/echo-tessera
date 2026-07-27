@@ -1014,13 +1014,13 @@ function makeSkyboxTexture() {
   const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
   const ctx = canvas.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  g.addColorStop(0.00, '#040614'); g.addColorStop(0.20, '#10204c'); g.addColorStop(0.48, '#174e73'); g.addColorStop(0.72, '#7c3f77'); g.addColorStop(1.00, '#f59e6b');
+  g.addColorStop(0.00, '#020617'); g.addColorStop(0.20, '#0f1b4d'); g.addColorStop(0.48, '#0e7490'); g.addColorStop(0.72, '#86198f'); g.addColorStop(1.00, '#f59e0b');
   ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.globalCompositeOperation = 'screen';
-  for (let i=0;i<42;i++) {
+  for (let i=0;i<54;i++) {
     const x = hash32(i,81)*512, y = 62 + hash32(i,82)*260, w = 26 + hash32(i,83)*130;
     const cg = ctx.createRadialGradient(x, y, 2, x, y, w);
-    cg.addColorStop(0, 'rgba(103,232,249,.16)'); cg.addColorStop(.55, 'rgba(240,171,252,.09)'); cg.addColorStop(1, 'rgba(0,0,0,0)');
+    cg.addColorStop(0, 'rgba(103,232,249,.20)'); cg.addColorStop(.55, 'rgba(240,171,252,.12)'); cg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(x, y, w, w*0.28, hash32(i,84)*Math.PI, 0, Math.PI*2); ctx.fill();
   }
   ctx.globalCompositeOperation = 'source-over';
@@ -1042,9 +1042,9 @@ function makeSky() {
 makeSky();
 
 const starPos=[], starCol=[], starSize=[], starOpa=[];
-for(let i=0;i<STAR_COUNT;i++) { const a=hash32(i,71)*Math.PI*2, d=200+hash32(i,72)*480, y=45+hash32(i,73)*155; starPos.push(Math.cos(a)*d,y,Math.sin(a)*d); starCol.push(.35,.65,1); starSize.push(1+hash32(i,74)*3); starOpa.push(.32); }
+for(let i=0;i<STAR_COUNT;i++) { const a=hash32(i,71)*Math.PI*2, d=200+hash32(i,72)*480, y=45+hash32(i,73)*155; starPos.push(Math.cos(a)*d,y,Math.sin(a)*d); starCol.push(.35,.65,1); starSize.push(1+hash32(i,74)*3); starOpa.push(.40); }
 scene.add(makePoints(starPos, starCol, starSize, starOpa, glowMaterial));
-scene.add(new THREE.HemisphereLight(0x8fdcff, 0x09031a, 1.2));
+scene.add(new THREE.HemisphereLight(0x8fdcff, 0x09031a, 1.32));
 
 function resolveCylinderCollision(pos, collider, radius = PLAYER_RADIUS) {
   const dx = pos.x - collider.x, dz = pos.z - collider.z;
