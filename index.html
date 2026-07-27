@@ -7,42 +7,37 @@
   <meta name="theme-color" content="#030712" />
   <title>Echo Tessera</title>
   <style>
-:root { --app-height: 100dvh; }
+:root{--app-height:100dvh}
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #030712; color: #dbeafe; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 body > canvas:not(#radar) { display: block; width: 100vw !important; height: var(--app-height) !important; touch-action: none; }
-#hud { position: fixed; inset: max(10px, env(safe-area-inset-top)) auto auto max(10px, env(safe-area-inset-left)); padding: 10px 12px; min-width: min(285px, calc(100vw - 24px)); border: 1px solid #38bdf855; border-radius: 12px; background: #020617bb; box-shadow: 0 0 30px #38bdf822; backdrop-filter: blur(8px); user-select: none; pointer-events: none; }
+#hud{position:fixed;inset:max(10px,env(safe-area-inset-top)) auto auto max(10px,env(safe-area-inset-left));padding:10px 12px;min-width:min(285px,calc(100vw - 24px));border:1px solid #38bdf855;border-radius:12px;background:#020617bb;box-shadow:0 0 30px #38bdf822;backdrop-filter:blur(8px);user-select:none;pointer-events:none}
 #hud b{color:#67e8f9}body.hud-lite #hud .x{display:none}#hudToggle{pointer-events:auto}
-#hud .row { display: flex; justify-content: space-between; gap: 18px; line-height: 1.6; }
-#help { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 10px 14px; border: 1px solid #a78bfa66; border-radius: 999px; background: #020617cc; color: #ede9fe; user-select: none; }
-#crosshair { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); pointer-events: none; }
-#crosshair:before, #crosshair:after { content: ""; position: absolute; background: #e0f2fe; box-shadow: 0 0 8px #22d3ee; }
-#crosshair.sync:before, #crosshair.sync:after { background: #fef08a; box-shadow: 0 0 14px #f59e0b; }
-#crosshair:before { left: 10px; top: 0; width: 2px; height: 22px; }
-#crosshair:after { left: 0; top: 10px; width: 22px; height: 2px; }
-#damage { position: fixed; inset: 0; background: radial-gradient(circle, transparent 52%, #ef444455); opacity: 0; pointer-events: none; transition: opacity 120ms; }
-#memorySubtitle { position: fixed; left: 50%; bottom: max(78px, calc(env(safe-area-inset-bottom) + 78px)); transform: translateX(-50%); width: min(720px, calc(100vw - 28px)); padding: 12px 16px; border: 1px solid #fbbf2477; border-radius: 18px; background: linear-gradient(90deg, #020617dd, #1e1b4bdd); color: #fef3c7; text-align: center; text-shadow: 0 0 12px #f59e0b; opacity: 0; transition: opacity 240ms; pointer-events: none; z-index: 9; }
-#deathOverlay { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; background: radial-gradient(circle, #1e1b4bdd 0%, #020617ee 70%); color: #f8fafc; text-align: center; pointer-events: auto; }
-#deathOverlay h1 { margin: 0; font-size: clamp(34px, 11vw, 92px); letter-spacing: .08em; color: #fb7185; text-shadow: 0 0 22px #ef4444; }
-#deathOverlay .scoreLine { font-size: clamp(18px, 5vw, 34px); color: #67e8f9; }
-#restartBtn { margin-top: 10px; padding: 14px 22px; border: 1px solid #67e8f9aa; border-radius: 16px; background: #0891b2cc; color: white; font-weight: 900; font-size: 18px; }
+#hud .row{display:flex;justify-content:space-between;gap:18px;line-height:1.6}
+#help{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 14px;border:1px solid #a78bfa66;border-radius:999px;background:#020617cc;color:#ede9fe;user-select:none}
+#crosshair{position:fixed;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);pointer-events:none}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#e0f2fe;box-shadow:0 0 8px #22d3ee}
+#crosshair.sync:before, #crosshair.sync:after{background:#fef08a;box-shadow:0 0 14px #f59e0b}
+#crosshair:before{left:10px;top:0;width:2px;height:22px}#crosshair:after{left:0;top:10px;width:22px;height:2px}
+#damage{position:fixed;inset:0;background:radial-gradient(circle,transparent 52%,#ef444455);opacity:0;pointer-events:none;transition:opacity 120ms}
+#memorySubtitle{position:fixed;left:50%;bottom:max(78px,calc(env(safe-area-inset-bottom) + 78px));transform:translateX(-50%);width:min(720px,calc(100vw - 28px));padding:12px 16px;border:1px solid #fbbf2477;border-radius:18px;background:linear-gradient(90deg,#020617dd,#1e1b4bdd);color:#fef3c7;text-align:center;text-shadow:0 0 12px #f59e0b;opacity:0;transition:opacity 240ms;pointer-events:none;z-index:9}
+#deathOverlay{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:radial-gradient(circle,#1e1b4bdd 0%,#020617ee 70%);color:#f8fafc;text-align:center;pointer-events:auto}
+#deathOverlay h1{margin:0;font-size:clamp(34px,11vw,92px);letter-spacing:.08em;color:#fb7185;text-shadow:0 0 22px #ef4444}
+#deathOverlay .scoreLine{font-size:clamp(18px,5vw,34px);color:#67e8f9}
+#restartBtn{margin-top:10px;padding:14px 22px;border:1px solid #67e8f9aa;border-radius:16px;background:#0891b2cc;color:white;font-weight:900;font-size:18px}
 #radar { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 92px !important; height: 92px !important; border: 1px solid #67e8f988; border-radius: 50%; background: #02061799; box-shadow: 0 0 18px #22d3ee44; pointer-events: none; z-index: 8; opacity: .82; }
-#gateArrow { position: fixed; left: 50%; top: 19%; transform: translate(-50%,-50%); z-index: 8; pointer-events: none; padding: 7px 10px; border: 1px solid #fbbf2477; border-radius: 999px; background: #020617aa; color: #fef08a; text-align: center; text-shadow: 0 0 10px #f59e0b; box-shadow: 0 0 18px #f59e0b33; }
-#gateArrow .glyph { display: block; color: #67e8f9; font-size: 24px; line-height: 16px; }
-#gateArrow .label { display: block; font-size: 11px; font-weight: 900; letter-spacing: .06em; }
+#gateArrow{position:fixed;left:50%;top:19%;transform:translate(-50%,-50%);z-index:8;pointer-events:none;padding:7px 10px;border:1px solid #fbbf2477;border-radius:999px;background:#020617aa;color:#fef08a;text-align:center;text-shadow:0 0 10px #f59e0b;box-shadow:0 0 18px #f59e0b33}
+#gateArrow .glyph{display:block;color:#67e8f9;font-size:24px;line-height:16px}
+#gateArrow .label{display:block;font-size:11px;font-weight:900;letter-spacing:.06em}
 @media (pointer: coarse) { #radar { width: 76px !important; height: 76px !important; opacity: .72; } }
-.enemyMarker { position: fixed; width: 52px; height: 10px; transform: translate(-50%, -50%); pointer-events: none; z-index: 7; }
-.enemyMarker::before { content: ""; position: absolute; left: 21px; top: -9px; width: 10px; height: 10px; border-radius: 50%; background: #fb7185; box-shadow: 0 0 14px #f43f5e; }
+.enemyMarker{position:fixed;width:52px;height:10px;transform:translate(-50%,-50%);pointer-events:none;z-index:7}
+.enemyMarker::before{content:"";position:absolute;left:21px;top:-9px;width:10px;height:10px;border-radius:50%;background:#fb7185;box-shadow:0 0 14px #f43f5e}
 .enemyMarker.cracked::after { content:"CRACKED"; position:absolute; left:-7px; top:-25px; color:#fef08a; font-size:9px; font-weight:900; text-shadow:0 0 8px #f59e0b; }
-.enemyBar { position: absolute; left: 0; top: 4px; width: 52px; height: 5px; border: 1px solid #fecdd3; background: #450a0a; }
-.enemyFill { height: 100%; width: 100%; background: linear-gradient(90deg, #fb7185, #f0abfc); }
-#touchControls { position: fixed; inset: 0; pointer-events: none; display: none; }
-.stick { position: absolute; width: 138px; height: 138px; border: 1px solid #67e8f966; border-radius: 50%; background: #02061766; box-shadow: inset 0 0 25px #38bdf822; }
-#moveStick { left: max(18px, env(safe-area-inset-left)); bottom: max(28px, env(safe-area-inset-bottom)); }
-#lookStick { right: max(18px, env(safe-area-inset-right)); bottom: max(28px, env(safe-area-inset-bottom)); }
-.nub { position: absolute; left: 49px; top: 49px; width: 40px; height: 40px; border-radius: 50%; background: #67e8f9cc; box-shadow: 0 0 18px #22d3ee; transform: translate(0,0); }
-.touchBtn { position: absolute; pointer-events: auto; width: 70px; height: 70px; border: 1px solid #f0abfc88; border-radius: 50%; background: #581c87aa; color: white; font-weight: 800; }
-#fireBtn { right: max(28px, env(safe-area-inset-right)); bottom: calc(max(28px, env(safe-area-inset-bottom)) + 152px); }
-#jumpBtn { right: calc(max(28px, env(safe-area-inset-right)) + 82px); bottom: calc(max(28px, env(safe-area-inset-bottom)) + 130px); }
+#touchControls{position:fixed;inset:0;pointer-events:none;display:none}.enemyBar{position:absolute;left:0;top:4px;width:52px;height:5px;border:1px solid #fecdd3;background:#450a0a}.enemyFill{height:100%;width:100%;background:linear-gradient(90deg,#fb7185,#f0abfc)}
+.stick{position:absolute;width:138px;height:138px;border:1px solid #67e8f966;border-radius:50%;background:#02061766;box-shadow:inset 0 0 25px #38bdf822}
+#moveStick{left:max(18px,env(safe-area-inset-left));bottom:max(28px,env(safe-area-inset-bottom))}#lookStick{right:max(18px,env(safe-area-inset-right));bottom:max(28px,env(safe-area-inset-bottom))}
+.nub{position:absolute;left:49px;top:49px;width:40px;height:40px;border-radius:50%;background:#67e8f9cc;box-shadow:0 0 18px #22d3ee;transform:translate(0,0)}
+.touchBtn{position:absolute;pointer-events:auto;width:70px;height:70px;border:1px solid #f0abfc88;border-radius:50%;background:#581c87aa;color:white;font-weight:800}
+#fireBtn{right:max(28px,env(safe-area-inset-right));bottom:calc(max(28px,env(safe-area-inset-bottom)) + 152px)}#jumpBtn{right:calc(max(28px,env(safe-area-inset-right)) + 82px);bottom:calc(max(28px,env(safe-area-inset-bottom)) + 130px)}
 @media (pointer: coarse), (max-width: 800px) {
   #touchControls { display: block; }
   #hud { font-size: 12px; max-width: 48vw; }
@@ -941,17 +936,19 @@ function makeEnemy(x,z, opts = {}) {
 }
 const gateMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.92, depthWrite: false });
 const gateRingMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.74, depthWrite: false });
+const gateHaloMaterial=new THREE.MeshBasicMaterial({color:0x67e8f9,transparent:true,opacity:.38,depthWrite:false});
 const resonanceGate = new THREE.Group(); resonanceGate.name = 'visible-resonance-gate';
 const gateCore = new THREE.Mesh(shardBeaconGeom, gateMaterial); gateCore.name = 'resonance-gate-core'; gateCore.userData.sharedGeometry = true;
 const gateRing = new THREE.Mesh(shardBeaconRingGeom, gateRingMaterial); gateRing.name = 'resonance-gate-ring'; gateRing.userData.sharedGeometry = true; gateRing.rotation.x = Math.PI * 0.5;
-resonanceGate.add(gateCore, gateRing); scene.add(resonanceGate);
+const gateHalo=new THREE.Mesh(shardBeaconRingGeom,gateHaloMaterial); gateHalo.name='resonance-gate-shatter-halo'; gateHalo.userData.sharedGeometry=true; gateHalo.rotation.y=Math.PI*.5;
+resonanceGate.add(gateCore, gateRing, gateHalo); scene.add(resonanceGate);
 function updateResonanceGate(now) {
   const gate = getGateTarget(tmpGateTarget), open = player.gateOpen, fill = player.chorus / 5, pulse = player.keyPulse;
   resonanceGate.position.copy(gate); resonanceGate.scale.setScalar((open ? 1.82 : 1.12 + fill * 0.52 + pulse * .22) + Math.sin(now * 0.004) * 0.14);
-  gateCore.scale.setScalar(1 + fill * 0.32 + pulse * .18); gateRing.scale.setScalar(1 + fill * 0.82 + pulse * .34);
-  gateCore.rotation.y += 0.012 + fill * 0.010; gateRing.rotation.z += open ? 0.045 : 0.018 + fill * 0.018;
+  gateCore.scale.setScalar(1 + fill * 0.32 + pulse * .18); gateRing.scale.setScalar(1 + fill * 0.82 + pulse * .34); gateHalo.scale.setScalar(1.35 + fill * 1.05 + pulse * .46);
+  gateCore.rotation.y += 0.012 + fill * 0.010; gateRing.rotation.z += open ? 0.045 : 0.018 + fill * 0.018; gateHalo.rotation.x += open ? 0.026 : 0.010 + fill * .012;
   gateMaterial.color.setHex(open ? 0x34d399 : 0xfbbf24); gateRingMaterial.color.setHex(open ? 0x67e8f9 : 0xfbbf24);
-  gateMaterial.opacity = open ? 1.0 : 0.82 + fill * 0.16 + pulse * .08; gateRingMaterial.opacity = open ? 0.92 : 0.56 + fill * 0.24 + pulse * .18;
+  gateMaterial.opacity = open ? 1.0 : 0.82 + fill * 0.16 + pulse * .08; gateRingMaterial.opacity = open ? 0.92 : 0.56 + fill * 0.24 + pulse * .18; gateHaloMaterial.opacity = open ? .62 : .24 + fill * .30 + pulse * .20;
 }
 let markerLast = 0;
 function updateEnemyMarkers(now) {
