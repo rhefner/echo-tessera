@@ -156,12 +156,13 @@ function beep(type) {
   gain.gain.setValueAtTime(type === 'damage' ? 0.06 : 0.045, now); gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
   osc.connect(gain).connect(audioCtx.destination); osc.start(now); osc.stop(now + dur + 0.02);
 }
+function rumble(ms){if(isMobile&&navigator.vibrate)navigator.vibrate(ms)}
 function showDeath() {
   if (dead) return;
   dead = true; deathTimer = 1.35; touch.fire = false;
   bestScore = Math.max(bestScore, player.score); localStorage.setItem('gss_best', String(bestScore));
   hud.finalScore.textContent = `score ${player.score}`; hud.bestScore.textContent = `best ${bestScore}`;
-  hud.deathOverlay.style.display = 'flex'; beep('damage'); spawnPulse(player.pos, 0xff2222, 90);
+  hud.deathOverlay.style.display = 'flex'; beep('damage'); rumble(80); spawnPulse(player.pos, 0xff2222, 90);
 }
 function flashDamageOverlay(seconds = 0.08) {
   damageFlashTimer = Math.max(damageFlashTimer, seconds);
@@ -181,10 +182,10 @@ function respawn() {
 }
 const memoryLines = [
   'VOSS: Shoot crystals to recover stolen gate-notes. Five notes rebuild the key.',
-  'KAI: A city flickered — stained windows falling upward.',
-  'HIVE: We locked every island behind the song we stole from it.',
+  'KAI: City windows fell upward.',
+  'HIVE: Each island keeps a stolen song.',
   'VOSS: Five notes open the next island. The gate is escape, not decoration.',
-  'KAI: Every crystal was carrying a person-shaped silence.'
+  'KAI: Each crystal carried a silence.'
 ];
 let memoryTimer = 0, memoryIndex = 0, syncHitTimer = 0, syncBeatShown = false;
 function showMemorySubtitle(text) {
@@ -486,10 +487,10 @@ const VOW_STONE_COUNT = 4;
 const vowStonePositions = new Float32Array([0, 0, -14, 14, 0, 2, -12, 0, 14, 26, 0, -22]);
 const vowStoneSeen = new Uint8Array(VOW_STONE_COUNT);
 const vowStoneLines = [
-  'KAI: Four vow-stones anchor the first island. Touch them before the Hive learns your footstep.',
-  'VOSS: A shooter is a ritual with recoil. Aim, listen, move.',
-  'HIVE: We archived your name as static. Retrieve the notes if you disagree.',
-  'KAI: The bridges are blue because memory chose a direction.'
+  'KAI: Four vow-stones anchor island one.',
+  'VOSS: Aim, listen, move.',
+  'HIVE: We archived your name as static.',
+  'KAI: Blue bridges remember direction.'
 ];
 const vowStoneMesh = new THREE.InstancedMesh(shardBeaconGeom, vowStoneMaterial, VOW_STONE_COUNT);
 vowStoneMesh.name = 'instanced-origin-vow-stones';
@@ -741,7 +742,7 @@ function rayDamage(origin, dir, damageScale = 1) {
     const synced = isSyncBeat(performance.now());
     best.hp -= Math.round(34 * damageScale * (synced ? 1.65 : 1)); best.hitFlash = 0.18;
     if (synced) { syncHitTimer = 0.72; best.syncDrop = true; player.score += 7; bestScore = Math.max(bestScore, player.score); }
-    spawnPulse(best.pos, synced ? 0x34d399 : 0xff4de3, synced ? 42 : 32);
+    rumble(synced?16:8); spawnPulse(best.pos, synced ? 0x34d399 : 0xff4de3, synced ? 42 : 32);
     if (best.hp <= 0) killEnemy(best);
   }
 }
@@ -795,7 +796,7 @@ function collectShatteredNote(n) {
   player.chorus = Math.min(5, player.chorus + 1); player.keyPulse = .8;
   player.score += 35; bestScore = Math.max(bestScore, player.score);
   const hue = player.frequency % 2 ? 0x67e8f9 : 0xf0abfc;
-  bulletMat.color.setHex(hue); weaponBarrelMat.color.setHex(hue); spawnPulse(tmpDropPos, 0xfbbf24, 42); beep('kill');
+  bulletMat.color.setHex(hue); weaponBarrelMat.color.setHex(hue); rumble(22); spawnPulse(tmpDropPos, 0xfbbf24, 42); beep('kill');
   if (player.chorus >= 5) activateGlassChoir(tmpDropPos);
   if (player.notes <= 5 || player.notes % 5 === 0) showMemorySubtitle(memoryLines[memoryIndex++ % memoryLines.length]);
 }
@@ -805,7 +806,7 @@ function activateGlassChoir(center) {
   player.chorusTimer = Math.max(player.chorusTimer, 8.0);
   player.score += 75; bestScore = Math.max(bestScore, player.score);
   weaponCoreMat.color.setHex(0x34d399); bulletMat.color.setHex(0x34d399); weaponBarrelMat.color.setHex(0x34d399);
-  spawnPulse(center, 0x34d399, isMobile ? 44 : 62);
+  rumble(55); spawnPulse(center, 0x34d399, isMobile ? 44 : 62);
   showMemorySubtitle('GATE OPEN: follow ◆ to escape this island.');
 }
 function completeGateCrossing(target) {

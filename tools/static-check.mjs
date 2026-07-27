@@ -88,6 +88,7 @@ const checks = [
   ,['first minute goal ladder is explicit', /'1 shoot crystal'/.test(html) && /'2 grab gold note'/.test(html) && /'3 fill final note'/.test(html) && /'4 follow ◆ gate'/.test(html) && /notePickups\.length \? '2 grab gold note'/.test(html)]
   ,['sync beat explains bonus-note reward', /gold crosshair = bonus note/.test(html) && /isSyncBeat\(now\) \? 'gold crosshair = bonus note'/.test(html)]
   ,['open gate help advertises rush replay bonus', /GATE OPEN: rush bonus ticking/.test(html) && /rushBonus = Math\.round\(player\.chorusTimer \* 20\)/.test(html)]
+  ,['android haptics reinforce hits notes and gate opens', /function rumble\(ms\)/.test(html) && /navigator\.vibrate/.test(html) && /rumble\(synced\?16:8\)/.test(html) && /rumble\(22\)/.test(html) && /rumble\(55\)/.test(html)]
 ];
 const failed = checks.filter(([, ok]) => !ok);
 for (const [name, ok] of checks) console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`);

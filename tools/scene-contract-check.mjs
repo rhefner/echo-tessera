@@ -87,6 +87,7 @@ assert('open gate helper turns timer into rush replay pressure', /GATE OPEN: rus
 
 assert('crystals visibly punch-scale on every hit without allocations', /best\.hitFlash = 0\.18/.test(html) && /hitFlash: 0/.test(html) && /e\.hitFlash = Math\.max\(0, e\.hitFlash - dt\);/.test(html) && /e\.core\.scale\.setScalar\(\(1\.0 \+ Math\.sin\(beat \* 1\.7\) \* 0\.16\) \* hit\)/.test(html) && !/new THREE\./.test(functionChunk('updateEnemies')));
 assert('low-health crystals clearly read as cracked via DOM marker', /enemyMarker\.cracked::after/.test(html) && /content:"CRACKED"/.test(html) && /classList\.toggle\('cracked', e\.hp \/ e\.maxHp < \.36\)/.test(html) && !/new THREE\./.test(functionChunk('updateEnemyMarkers')));
+assert('android combat has haptic confirmations without scene churn', /function rumble\(ms\)/.test(html) && /navigator\.vibrate/.test(html) && /rumble\(synced\?16:8\)/.test(html) && /rumble\(22\)/.test(html) && /rumble\(55\)/.test(html) && !/new THREE\./.test(functionChunk('rumble')));
 
 // Formula sanity checks mirrored from the game for initial visibility expectations.
 function terrainHeight(x, z) { return -4 + Math.sin(x * 0.055) * 4 + Math.cos(z * 0.062) * 3 + Math.sin((x + z) * 0.031) * 2; }

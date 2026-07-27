@@ -26,6 +26,7 @@ const budgets = [
   ['fire path has no per-shot mesh churn', !/new THREE\.Mesh\(/.test(fireChunk) && !/new THREE\.BufferGeometry\(/.test(fireChunk), 'fire'],
   ['sync beat weakpoint uses shared material/state only', /function updateSyncBeat\(dt, now\)/.test(html) && !/new THREE\./.test(script.slice(script.indexOf('function updateSyncBeat('), script.indexOf('function updateShatteredNotes('))), 'updateSyncBeat'],
   ['note key pulse is scalar state only', /keyPulse: 0/.test(html) && /player\.keyPulse = \.8/.test(html) && !/new THREE\./.test(script.slice(script.indexOf('function updateResonanceGate('), script.indexOf('let markerLast'))), 'keyPulse'],
+  ['haptic feedback is scalar/browser API only', /function rumble\(ms\)/.test(html) && /navigator\.vibrate/.test(html) && !/new THREE\./.test(script.slice(script.indexOf('function rumble('), script.indexOf('function showDeath('))), 'rumble'],
   ['origin vow stones are one instanced draw and bounded', /const VOW_STONE_COUNT = 4;/.test(html) && /new THREE\.InstancedMesh\(shardBeaconGeom, vowStoneMaterial, VOW_STONE_COUNT\)/.test(html) && !/new THREE\./.test(script.slice(script.indexOf('function updateVowStones('), script.indexOf('\n\nconst enemies'))), 'vow stones'],
   ['screenshot capture script exists in repo', existsSync(new URL('capture-snapshots.py', import.meta.url)), 'tools/capture-snapshots.py'],
 ];
