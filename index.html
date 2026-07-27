@@ -7,78 +7,78 @@
   <meta name="theme-color" content="#030712" />
   <title>Echo Tessera</title>
   <style>
-    :root { --app-height: 100dvh; }
-    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #030712; color: #dbeafe; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body > canvas:not(#radar) { display: block; width: 100vw !important; height: var(--app-height) !important; touch-action: none; }
-    #hud { position: fixed; inset: max(10px, env(safe-area-inset-top)) auto auto max(10px, env(safe-area-inset-left)); padding: 10px 12px; min-width: min(285px, calc(100vw - 24px)); border: 1px solid #38bdf855; border-radius: 12px; background: #020617bb; box-shadow: 0 0 30px #38bdf822; backdrop-filter: blur(8px); user-select: none; pointer-events: none; }
-    #hud b { color: #67e8f9; }
-    #hud .row { display: flex; justify-content: space-between; gap: 18px; line-height: 1.6; }
-    #help { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 10px 14px; border: 1px solid #a78bfa66; border-radius: 999px; background: #020617cc; color: #ede9fe; user-select: none; }
-    #crosshair { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); pointer-events: none; }
-    #crosshair:before, #crosshair:after { content: ""; position: absolute; background: #e0f2fe; box-shadow: 0 0 8px #22d3ee; }
-    #crosshair.sync:before, #crosshair.sync:after { background: #fef08a; box-shadow: 0 0 14px #f59e0b; }
-    #crosshair:before { left: 10px; top: 0; width: 2px; height: 22px; }
-    #crosshair:after { left: 0; top: 10px; width: 22px; height: 2px; }
-    #damage { position: fixed; inset: 0; background: radial-gradient(circle, transparent 52%, #ef444455); opacity: 0; pointer-events: none; transition: opacity 120ms; }
-    #memorySubtitle { position: fixed; left: 50%; bottom: max(78px, calc(env(safe-area-inset-bottom) + 78px)); transform: translateX(-50%); width: min(720px, calc(100vw - 28px)); padding: 12px 16px; border: 1px solid #fbbf2477; border-radius: 18px; background: linear-gradient(90deg, #020617dd, #1e1b4bdd); color: #fef3c7; text-align: center; text-shadow: 0 0 12px #f59e0b; opacity: 0; transition: opacity 240ms; pointer-events: none; z-index: 9; }
-    #deathOverlay { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; background: radial-gradient(circle, #1e1b4bdd 0%, #020617ee 70%); color: #f8fafc; text-align: center; pointer-events: auto; }
-    #deathOverlay h1 { margin: 0; font-size: clamp(34px, 11vw, 92px); letter-spacing: .08em; color: #fb7185; text-shadow: 0 0 22px #ef4444; }
-    #deathOverlay .scoreLine { font-size: clamp(18px, 5vw, 34px); color: #67e8f9; }
-    #restartBtn { margin-top: 10px; padding: 14px 22px; border: 1px solid #67e8f9aa; border-radius: 16px; background: #0891b2cc; color: white; font-weight: 900; font-size: 18px; }
-    #radar { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 92px !important; height: 92px !important; border: 1px solid #67e8f988; border-radius: 50%; background: #02061799; box-shadow: 0 0 18px #22d3ee44; pointer-events: none; z-index: 8; opacity: .82; }
-    #gateArrow { position: fixed; left: 50%; top: 19%; transform: translate(-50%,-50%); z-index: 8; pointer-events: none; padding: 7px 10px; border: 1px solid #fbbf2477; border-radius: 999px; background: #020617aa; color: #fef08a; text-align: center; text-shadow: 0 0 10px #f59e0b; box-shadow: 0 0 18px #f59e0b33; }
-    #gateArrow .glyph { display: block; color: #67e8f9; font-size: 24px; line-height: 16px; }
-    #gateArrow .label { display: block; font-size: 11px; font-weight: 900; letter-spacing: .06em; }
-    @media (pointer: coarse) { #radar { width: 76px !important; height: 76px !important; opacity: .72; } }
-    .enemyMarker { position: fixed; width: 52px; height: 10px; transform: translate(-50%, -50%); pointer-events: none; z-index: 7; }
-    .enemyMarker::before { content: ""; position: absolute; left: 21px; top: -9px; width: 10px; height: 10px; border-radius: 50%; background: #fb7185; box-shadow: 0 0 14px #f43f5e; }
-    .enemyMarker.cracked::after { content:"CRACKED"; position:absolute; left:-7px; top:-25px; color:#fef08a; font-size:9px; font-weight:900; text-shadow:0 0 8px #f59e0b; }
-    .enemyBar { position: absolute; left: 0; top: 4px; width: 52px; height: 5px; border: 1px solid #fecdd3; background: #450a0a; }
-    .enemyFill { height: 100%; width: 100%; background: linear-gradient(90deg, #fb7185, #f0abfc); }
-    #touchControls { position: fixed; inset: 0; pointer-events: none; display: none; }
-    .stick { position: absolute; width: 138px; height: 138px; border: 1px solid #67e8f966; border-radius: 50%; background: #02061766; box-shadow: inset 0 0 25px #38bdf822; }
-    #moveStick { left: max(18px, env(safe-area-inset-left)); bottom: max(28px, env(safe-area-inset-bottom)); }
-    #lookStick { right: max(18px, env(safe-area-inset-right)); bottom: max(28px, env(safe-area-inset-bottom)); }
-    .nub { position: absolute; left: 49px; top: 49px; width: 40px; height: 40px; border-radius: 50%; background: #67e8f9cc; box-shadow: 0 0 18px #22d3ee; transform: translate(0,0); }
-    .touchBtn { position: absolute; pointer-events: auto; width: 70px; height: 70px; border: 1px solid #f0abfc88; border-radius: 50%; background: #581c87aa; color: white; font-weight: 800; }
-    #fireBtn { right: max(28px, env(safe-area-inset-right)); bottom: calc(max(28px, env(safe-area-inset-bottom)) + 152px); }
-    #jumpBtn { right: calc(max(28px, env(safe-area-inset-right)) + 82px); bottom: calc(max(28px, env(safe-area-inset-bottom)) + 130px); }
-    @media (pointer: coarse), (max-width: 800px) {
-      #touchControls { display: block; }
-      #hud { font-size: 12px; max-width: 48vw; }
-      #hud .row { gap: 8px; line-height: 1.45; }
-      #help { font-size: 12px; width: calc(100vw - 28px); text-align: center; border-radius: 14px; padding: 8px; }
-      #memorySubtitle { bottom: max(58px, calc(env(safe-area-inset-bottom) + 58px)); font-size: 12px; padding: 9px 12px; }
-      #gateArrow { top: 23%; padding: 6px 8px; }
-      #gateArrow .label { font-size: 9px; }
-      #crosshair { width: 18px; height: 18px; }
-      #crosshair:before { left: 8px; height: 18px; }
-      #crosshair:after { top: 8px; width: 18px; }
-    }
-    @media(max-height:430px){#hud{font-size:11px}#help{display:none}.stick{width:112px;height:112px}.nub{left:39px;top:39px;width:34px;height:34px}}
+:root { --app-height: 100dvh; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #030712; color: #dbeafe; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+body > canvas:not(#radar) { display: block; width: 100vw !important; height: var(--app-height) !important; touch-action: none; }
+#hud { position: fixed; inset: max(10px, env(safe-area-inset-top)) auto auto max(10px, env(safe-area-inset-left)); padding: 10px 12px; min-width: min(285px, calc(100vw - 24px)); border: 1px solid #38bdf855; border-radius: 12px; background: #020617bb; box-shadow: 0 0 30px #38bdf822; backdrop-filter: blur(8px); user-select: none; pointer-events: none; }
+#hud b{color:#67e8f9}body.hud-lite #hud .x{display:none}#hudToggle{pointer-events:auto}
+#hud .row { display: flex; justify-content: space-between; gap: 18px; line-height: 1.6; }
+#help { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 10px 14px; border: 1px solid #a78bfa66; border-radius: 999px; background: #020617cc; color: #ede9fe; user-select: none; }
+#crosshair { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); pointer-events: none; }
+#crosshair:before, #crosshair:after { content: ""; position: absolute; background: #e0f2fe; box-shadow: 0 0 8px #22d3ee; }
+#crosshair.sync:before, #crosshair.sync:after { background: #fef08a; box-shadow: 0 0 14px #f59e0b; }
+#crosshair:before { left: 10px; top: 0; width: 2px; height: 22px; }
+#crosshair:after { left: 0; top: 10px; width: 22px; height: 2px; }
+#damage { position: fixed; inset: 0; background: radial-gradient(circle, transparent 52%, #ef444455); opacity: 0; pointer-events: none; transition: opacity 120ms; }
+#memorySubtitle { position: fixed; left: 50%; bottom: max(78px, calc(env(safe-area-inset-bottom) + 78px)); transform: translateX(-50%); width: min(720px, calc(100vw - 28px)); padding: 12px 16px; border: 1px solid #fbbf2477; border-radius: 18px; background: linear-gradient(90deg, #020617dd, #1e1b4bdd); color: #fef3c7; text-align: center; text-shadow: 0 0 12px #f59e0b; opacity: 0; transition: opacity 240ms; pointer-events: none; z-index: 9; }
+#deathOverlay { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; background: radial-gradient(circle, #1e1b4bdd 0%, #020617ee 70%); color: #f8fafc; text-align: center; pointer-events: auto; }
+#deathOverlay h1 { margin: 0; font-size: clamp(34px, 11vw, 92px); letter-spacing: .08em; color: #fb7185; text-shadow: 0 0 22px #ef4444; }
+#deathOverlay .scoreLine { font-size: clamp(18px, 5vw, 34px); color: #67e8f9; }
+#restartBtn { margin-top: 10px; padding: 14px 22px; border: 1px solid #67e8f9aa; border-radius: 16px; background: #0891b2cc; color: white; font-weight: 900; font-size: 18px; }
+#radar { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 92px !important; height: 92px !important; border: 1px solid #67e8f988; border-radius: 50%; background: #02061799; box-shadow: 0 0 18px #22d3ee44; pointer-events: none; z-index: 8; opacity: .82; }
+#gateArrow { position: fixed; left: 50%; top: 19%; transform: translate(-50%,-50%); z-index: 8; pointer-events: none; padding: 7px 10px; border: 1px solid #fbbf2477; border-radius: 999px; background: #020617aa; color: #fef08a; text-align: center; text-shadow: 0 0 10px #f59e0b; box-shadow: 0 0 18px #f59e0b33; }
+#gateArrow .glyph { display: block; color: #67e8f9; font-size: 24px; line-height: 16px; }
+#gateArrow .label { display: block; font-size: 11px; font-weight: 900; letter-spacing: .06em; }
+@media (pointer: coarse) { #radar { width: 76px !important; height: 76px !important; opacity: .72; } }
+.enemyMarker { position: fixed; width: 52px; height: 10px; transform: translate(-50%, -50%); pointer-events: none; z-index: 7; }
+.enemyMarker::before { content: ""; position: absolute; left: 21px; top: -9px; width: 10px; height: 10px; border-radius: 50%; background: #fb7185; box-shadow: 0 0 14px #f43f5e; }
+.enemyMarker.cracked::after { content:"CRACKED"; position:absolute; left:-7px; top:-25px; color:#fef08a; font-size:9px; font-weight:900; text-shadow:0 0 8px #f59e0b; }
+.enemyBar { position: absolute; left: 0; top: 4px; width: 52px; height: 5px; border: 1px solid #fecdd3; background: #450a0a; }
+.enemyFill { height: 100%; width: 100%; background: linear-gradient(90deg, #fb7185, #f0abfc); }
+#touchControls { position: fixed; inset: 0; pointer-events: none; display: none; }
+.stick { position: absolute; width: 138px; height: 138px; border: 1px solid #67e8f966; border-radius: 50%; background: #02061766; box-shadow: inset 0 0 25px #38bdf822; }
+#moveStick { left: max(18px, env(safe-area-inset-left)); bottom: max(28px, env(safe-area-inset-bottom)); }
+#lookStick { right: max(18px, env(safe-area-inset-right)); bottom: max(28px, env(safe-area-inset-bottom)); }
+.nub { position: absolute; left: 49px; top: 49px; width: 40px; height: 40px; border-radius: 50%; background: #67e8f9cc; box-shadow: 0 0 18px #22d3ee; transform: translate(0,0); }
+.touchBtn { position: absolute; pointer-events: auto; width: 70px; height: 70px; border: 1px solid #f0abfc88; border-radius: 50%; background: #581c87aa; color: white; font-weight: 800; }
+#fireBtn { right: max(28px, env(safe-area-inset-right)); bottom: calc(max(28px, env(safe-area-inset-bottom)) + 152px); }
+#jumpBtn { right: calc(max(28px, env(safe-area-inset-right)) + 82px); bottom: calc(max(28px, env(safe-area-inset-bottom)) + 130px); }
+@media (pointer: coarse), (max-width: 800px) {
+  #touchControls { display: block; }
+  #hud { font-size: 12px; max-width: 48vw; }
+  #hud .row { gap: 8px; line-height: 1.45; }
+  #help { font-size: 12px; width: calc(100vw - 28px); text-align: center; border-radius: 14px; padding: 8px; }
+  #memorySubtitle { bottom: max(58px, calc(env(safe-area-inset-bottom) + 58px)); font-size: 12px; padding: 9px 12px; }
+  #gateArrow { top: 23%; padding: 6px 8px; }
+  #gateArrow .label { font-size: 9px; }
+  #crosshair { width: 18px; height: 18px; }
+  #crosshair:before { left: 8px; height: 18px; }
+  #crosshair:after { top: 8px; width: 18px; }
+}
+@media(max-height:430px){#hud{font-size:11px}#help{display:none}.stick{width:112px;height:112px}.nub{left:39px;top:39px;width:34px;height:34px}}
   </style>
 </head>
-<body>
+<body class="hud-lite">
   <div id="hud">
-    <div class="row"><span><b>ECHO TESSERA</b></span><span id="lock">CLICK</span></div>
+    <div class="row"><span><b>ECHO TESSERA</b></span><span><button id="hudToggle">SHOW</button> <span id="lock">CLICK</span></span></div>
     <div class="row"><span>health</span><span id="health">100</span></div>
-    <div class="row"><span>score</span><span id="score">0</span></div>
-    <div class="row"><span>combo</span><span id="combo">x1 / best x1</span></div>
+    <div class="row x"><span>score</span><span id="score">0</span></div>
+    <div class="row x"><span>combo</span><span id="combo">x1 / best x1</span></div>
     <div class="row"><span>goal</span><span id="goal">shoot crystals</span></div>
     <div class="row"><span>gate notes</span><span id="notes">0/5</span></div>
-    <div class="row"><span>route</span><span id="route">island 1</span></div>
+    <div class="row x"><span>route</span><span id="route">island 1</span></div>
     <div class="row"><span>next gate</span><span id="choir">LOCKED</span></div>
-    <div class="row"><span>sync beat</span><span id="beat">listen</span></div>
-    <div class="row"><span>best</span><span id="best">0</span></div>
-    <div class="row"><span>chunks / splats</span><span id="chunks">0 / 0</span></div>
-    <div class="row"><span>crystals</span><span id="enemies">0</span></div>
-    <div class="row"><span>fps / scale</span><span id="perf">-- / --</span></div>
-    <div class="row"><span>draws / pools</span><span id="perfDetail">-- / --</span></div>
-    <div class="row"><span>webgl</span><span id="webgl">boot</span></div>
+    <div class="row x"><span>sync beat</span><span id="beat">listen</span></div>
+    <div class="row x"><span>best</span><span id="best">0</span></div>
+    <div class="row x"><span>chunks / splats</span><span id="chunks">0 / 0</span></div>
+    <div class="row x"><span>crystals</span><span id="enemies">0</span></div>
+    <div class="row x"><span>fps / scale</span><span id="perf">-- / --</span></div>
+    <div class="row x"><span>draws / pools</span><span id="perfDetail">-- / --</span></div>
+    <div class="row x"><span>webgl</span><span id="webgl">boot</span></div>
   </div>
   <div id="crosshair"></div>
   <div id="gateArrow"><span class="glyph">◆</span><span id="gateArrowText" class="label">LOCKED GATE 0/5</span></div>
-  <div id="memorySubtitle" aria-live="polite"></div>
+  <div id="memorySubtitle"></div>
   <div id="damage"></div>
   <div id="deathOverlay">
     <h1>YOU DIED</h1>
@@ -127,7 +127,7 @@ const hud = {
   fireBtn: document.getElementById('fireBtn'), jumpBtn: document.getElementById('jumpBtn'),
   deathOverlay: document.getElementById('deathOverlay'), finalScore: document.getElementById('finalScore'),
   bestScore: document.getElementById('bestScore'), restartBtn: document.getElementById('restartBtn'),
-  radar: document.getElementById('radar'), memorySubtitle: document.getElementById('memorySubtitle'), help: document.getElementById('help'), gateArrow: document.getElementById('gateArrow'), gateArrowText: document.getElementById('gateArrowText'), crosshair: document.getElementById('crosshair')
+  radar: document.getElementById('radar'), memorySubtitle: document.getElementById('memorySubtitle'), help: document.getElementById('help'), gateArrow: document.getElementById('gateArrow'), gateArrowText: document.getElementById('gateArrowText'), crosshair: document.getElementById('crosshair'), toggle: document.getElementById('hudToggle')
 };
 const gl = renderer.getContext();
 hud.webgl.textContent = gl && !gl.isContextLost() ? `${gl.getParameter(gl.VERSION).replace(/^WebGL\s*/, '')}` : 'FAILED';
@@ -180,13 +180,7 @@ function respawn() {
   clearSpawnCampers();
   spawnPulse(player.pos, 0x67e8f9, 70);
 }
-const memoryLines = [
-  'VOSS: Shoot crystals; stolen gate-notes. Five notes rebuild the key.',
-  'KAI: Windows fell upward.',
-  'HIVE: Each island keeps a song.',
-  'VOSS: Five notes open next island; gate is escape.',
-  'KAI: Crystals carried silence.'
-];
+const memoryLines = ['stolen gate-notes. Five notes rebuild the key.','gate is escape.','Each island keeps a song.'];
 let memoryTimer = 0, memoryIndex = 0, syncHitTimer = 0, syncBeatShown = false;
 function showMemorySubtitle(text) {
   hud.memorySubtitle.textContent = text;
@@ -201,30 +195,8 @@ function updateMemorySubtitle(dt) {
 window.addEventListener('pointerdown', unlockAudio, { once: false });
 hud.restartBtn.addEventListener('click', () => { unlockAudio(); respawn(); });
 
-const splatVertex = `
-attribute float size;
-attribute float opacity;
-attribute vec3 color;
-varying vec3 vColor;
-varying float vOpacity;
-void main(){
-  vColor = color;
-  vOpacity = opacity;
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  gl_PointSize = clamp(size * (360.0 / max(0.001, -mv.z)), 2.0, 120.0);
-  gl_Position = projectionMatrix * mv;
-}`;
-const splatFragment = `
-precision highp float;
-varying vec3 vColor;
-varying float vOpacity;
-void main(){
-  vec2 p = gl_PointCoord * 2.0 - 1.0;
-  float r2 = dot(p,p);
-  if(r2 > 1.0) discard;
-  float g = exp(-4.25 * r2);
-  gl_FragColor = vec4(vColor * (0.65 + g * 1.85), max(g * vOpacity, g * 0.22));
-}`;
+const splatVertex = `attribute float size;attribute float opacity;attribute vec3 color;varying vec3 vColor;varying float vOpacity;void main(){vColor=color;vOpacity=opacity;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_PointSize=clamp(size*360./max(.001,-mv.z),2.,120.);gl_Position=projectionMatrix*mv;}`;
+const splatFragment = `precision highp float;varying vec3 vColor;varying float vOpacity;void main(){vec2 p=gl_PointCoord*2.-1.;float r2=dot(p,p);if(r2>1.)discard;float g=exp(-4.25*r2);gl_FragColor=vec4(vColor*(.65+g*1.85),max(g*vOpacity,g*.22));}`;
 function makeSplatMaterial({ additive = false } = {}) {
   return new THREE.ShaderMaterial({
     vertexShader: splatVertex, fragmentShader: splatFragment,
@@ -283,10 +255,10 @@ const propTexture = makePatternTexture('prop', 31, 47);
 const enemyTexture = makePatternTexture('enemy', 53, 71);
 const noteTexture = makePatternTexture('note', 83, 97);
 
-const terrainMeshMaterial = new THREE.MeshBasicMaterial({ color: 0x6ee7b7, map: terrainTexture, transparent: true, opacity: isMobile ? 0.92 : 0.78, side: THREE.DoubleSide, wireframe: false });
+const terrainMeshMaterial = new THREE.MeshBasicMaterial({ color: 0x7fffd4, map: terrainTexture, transparent: true, opacity: isMobile ? 0.96 : 0.82, side: THREE.DoubleSide, wireframe: false });
 const terrainWireMaterial = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: isMobile ? 0.22 : 0.13, wireframe: true });
 const propMaterials = [0x6b3f2a, 0x7c5c36, 0x1f6f78, 0x5b6e35].map(c => new THREE.MeshBasicMaterial({ color: c, map: propTexture }));
-const bridgeDeckMaterial = new THREE.MeshBasicMaterial({ color: 0x48f3ff, transparent: true, opacity: isMobile ? 0.34 : 0.26, depthWrite: false });
+const bridgeDeckMaterial = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: isMobile ? 0.42 : 0.32, depthWrite: false });
 const landmarkMaterials = [0x67e8f9, 0xf0abfc, 0xfbbf24, 0x34d399].map(c => new THREE.MeshBasicMaterial({ color: c, map: propTexture, transparent: true, opacity: 0.88 }));
 const echoScarMaterial = new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: isMobile ? 0.68 : 0.56, depthWrite: false, side: THREE.DoubleSide });
 const echoScarSlashMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: isMobile ? 0.72 : 0.60, depthWrite: false });
@@ -594,7 +566,8 @@ function updateChunks() {
 
 const player = { pos: new THREE.Vector3(0, terrainHeight(0,0) + 3.2, 0), vel: new THREE.Vector3(), yaw: 0, pitch: isMobile ? 0.52 : 0.36, health: 100, score: 0, notes: 0, frequency: 1, chorus: 0, chorusTimer: 0, gateOpen: false, gates: 0, combo: 1, bestCombo, contactCooldown: 0, keyPulse: 0 };
 const keys = new Set();
-document.addEventListener('keydown', e => keys.add(e.code));
+let hudLite=1;function setHudLite(v){document.body.classList.toggle('hud-lite',hudLite=v);hud.toggle.textContent=v?'SHOW':'HIDE'}hud.toggle.onclick=e=>{e.stopPropagation();setHudLite(!hudLite)};setHudLite(1);
+document.addEventListener('keydown', e => { if (e.code === 'KeyH') { setHudLite(!hudLite); return; } keys.add(e.code); });
 document.addEventListener('keyup', e => keys.delete(e.code));
 document.body.addEventListener('click', e => { if (isMobile || e.target.closest('.touchBtn')) return; if (document.pointerLockElement !== document.body) document.body.requestPointerLock(); else fire(); });
 document.addEventListener('pointerlockchange', () => hud.lock.textContent = document.pointerLockElement === document.body ? 'LOCKED' : (isMobile ? 'TOUCH' : 'CLICK'));
@@ -967,18 +940,18 @@ function makeEnemy(x,z, opts = {}) {
   return { object: group, body, core, wingL, wingR, telegraph, pos: base, hp, maxHp: hp, radius: 3.8, speed: opts.speed || (4.4 + Math.random()*1.8 + gateBoost * 0.55), marker, healthFill: fill, tutorial: !!opts.tutorial, humPhase: Math.random() * Math.PI * 2, hitFlash: 0 };
 }
 const gateMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.92, depthWrite: false });
-const gateRingMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.64, depthWrite: false });
+const gateRingMaterial = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.74, depthWrite: false });
 const resonanceGate = new THREE.Group(); resonanceGate.name = 'visible-resonance-gate';
 const gateCore = new THREE.Mesh(shardBeaconGeom, gateMaterial); gateCore.name = 'resonance-gate-core'; gateCore.userData.sharedGeometry = true;
 const gateRing = new THREE.Mesh(shardBeaconRingGeom, gateRingMaterial); gateRing.name = 'resonance-gate-ring'; gateRing.userData.sharedGeometry = true; gateRing.rotation.x = Math.PI * 0.5;
 resonanceGate.add(gateCore, gateRing); scene.add(resonanceGate);
 function updateResonanceGate(now) {
   const gate = getGateTarget(tmpGateTarget), open = player.gateOpen, fill = player.chorus / 5, pulse = player.keyPulse;
-  resonanceGate.position.copy(gate); resonanceGate.scale.setScalar((open ? 1.65 : 1.10 + fill * 0.46 + pulse * .18) + Math.sin(now * 0.004) * 0.12);
-  gateCore.scale.setScalar(1 + fill * 0.26 + pulse * .14); gateRing.scale.setScalar(1 + fill * 0.62 + pulse * .28);
+  resonanceGate.position.copy(gate); resonanceGate.scale.setScalar((open ? 1.82 : 1.12 + fill * 0.52 + pulse * .22) + Math.sin(now * 0.004) * 0.14);
+  gateCore.scale.setScalar(1 + fill * 0.32 + pulse * .18); gateRing.scale.setScalar(1 + fill * 0.82 + pulse * .34);
   gateCore.rotation.y += 0.012 + fill * 0.010; gateRing.rotation.z += open ? 0.045 : 0.018 + fill * 0.018;
   gateMaterial.color.setHex(open ? 0x34d399 : 0xfbbf24); gateRingMaterial.color.setHex(open ? 0x67e8f9 : 0xfbbf24);
-  gateMaterial.opacity = open ? 1.0 : 0.78 + fill * 0.16 + pulse * .06; gateRingMaterial.opacity = open ? 0.82 : 0.48 + fill * 0.22 + pulse * .16;
+  gateMaterial.opacity = open ? 1.0 : 0.82 + fill * 0.16 + pulse * .08; gateRingMaterial.opacity = open ? 0.92 : 0.56 + fill * 0.24 + pulse * .18;
 }
 let markerLast = 0;
 function updateEnemyMarkers(now) {
@@ -1181,7 +1154,7 @@ function updatePulses(dt) {
   }
 }
 function updateWorldVfx(now) {
-  bridgeDeckMaterial.opacity = (isMobile ? 0.28 : 0.22) + Math.sin(now * 0.0022) * 0.06;
+  bridgeDeckMaterial.opacity = (isMobile ? 0.40 : 0.30) + Math.sin(now * 0.0022) * 0.08;
   echoScarMaterial.opacity = (isMobile ? 0.62 : 0.50) + Math.sin(now * 0.0020) * 0.10;
   vowStoneMaterial.opacity = (isMobile ? 0.72 : 0.66) + Math.sin(now * 0.0031) * 0.12;
 }
@@ -1279,7 +1252,7 @@ function resizeGame() {
 }
 addEventListener('resize', resizeGame); addEventListener('orientationchange', resizeGame); addEventListener('pageshow', resizeGame); if (visualViewport) visualViewport.addEventListener('resize', resizeGame);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); resizeGame(); } });
-resizeGame(); updateChunks(); spawnEnemies(); spawnTutorialEnemy(); showMemorySubtitle('MISSION: Shoot crystals to recover 5 stolen gate-notes and unlock the next island.');
+resizeGame(); updateChunks(); spawnEnemies(); spawnTutorialEnemy(); showMemorySubtitle('MISSION: Shoot crystals to recover 5 stolen gate-notes. Unlock next island.');
 try {
   renderer.compile(scene, camera);
   hud.webgl.textContent = `${hud.webgl.textContent} ok`;
