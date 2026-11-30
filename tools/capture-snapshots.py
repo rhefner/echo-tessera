@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Capture four real in-game screenshots from the served Echo Tessera page.
 
-Requires local Playwright venv at /home/hef/.local/browser-libs/venv and the
-locally extracted libgbm1 under /home/hef/.local/browser-libs/root.
+Requires a local Playwright Python environment and optional local libgbm1 under
+$HOME/.local/browser-libs/root.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "screenshots"
 CHROME = Path.home() / ".cache/ms-playwright/chromium-1228/chrome-linux64/chrome"
 LIBS = Path.home() / ".local/browser-libs/root/usr/lib/x86_64-linux-gnu"
-DEFAULT_URL = "http://192.168.0.158:8787/"
+DEFAULT_URL = "http://localhost:8787/"
 
 
 def main() -> int:

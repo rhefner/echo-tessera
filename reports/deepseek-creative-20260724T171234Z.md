@@ -2,7 +2,7 @@
 
 Targeted prompt requested guidance for a Shattered Notes pickup + memory subtitle pass for the no-build Android-friendly Three.js prototype Echo Tessera.
 
-Result: the local security approval gate held the HTTP POST to `http://spark-1.hef.run:8000/v1/chat/completions` for manual approval during this autonomous cron run:
+Result: the local security approval gate held the HTTP POST to `http://local-llm.example:8000/v1/chat/completions` for manual approval during this autonomous cron run:
 
 - Pattern: `tirith:lookalike_tld`
 - Description: lookalike TLD detected for `.run`

@@ -28,11 +28,10 @@ A no-build browser prototype generated with DeepSeek V4 Flash running on the DGX
 ## Run
 
 ```bash
-cd /home/hef/gaussian-splat-shooter
-python3 -m http.server 8787 --bind 0.0.0.0
+python3 -m http.server 8787 --bind 127.0.0.1
 ```
 
-Open on LAN: http://192.168.0.158:8787/
+Open locally: http://localhost:8787/
 
 ## Verify
 
@@ -40,7 +39,7 @@ Open on LAN: http://192.168.0.158:8787/
 node tools/static-check.mjs
 node tools/scene-contract-check.mjs
 node tools/perf-budget-check.mjs
-/home/hef/.local/browser-libs/venv/bin/python tools/capture-snapshots.py 'http://192.168.0.158:8787/?v=verify'
+python3 tools/capture-snapshots.py 'http://localhost:8787/?v=verify'
 ```
 
 ## Notes
